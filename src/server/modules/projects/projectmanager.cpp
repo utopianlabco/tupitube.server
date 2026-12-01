@@ -40,6 +40,7 @@
 #include "tupscene.h"
 #include "tupbackground.h"
 #include "tupgraphicobject.h"
+#include "tupsvgitem.h"
 #include "tupitemconverter.h"
 #include "tuptweenservice.h"
 #include "tupserializer.h"
@@ -236,6 +237,94 @@ namespace
         return normalizeMembers(leftDocument) && normalizeMembers(rightDocument)
             && representationsEquivalent(leftDocument.toString(0),
                                          rightDocument.toString(0));
+    }
+
+    bool rebuildMotionApplyArgFromSnapshot(
+        const QString &snapshot, const QString &fallbackArg, QString *rebuiltArg)
+    {
+        if (!rebuiltArg)
+            return false;
+
+        const auto decodeEscapedXml = [](QString value) -> QString {
+            // Some persisted snapshots/args may be entity-escaped.
+            // Decode iteratively so both "&lt;" and "&amp;lt;" are handled.
+            for (int pass = 0; pass < 3; ++pass) {
+                const QString previous = value;
+                value.replace(QStringLiteral("&lt;"), QStringLiteral("<"));
+                value.replace(QStringLiteral("&gt;"), QStringLiteral(">"));
+                value.replace(QStringLiteral("&quot;"), QStringLiteral("\""));
+                value.replace(QStringLiteral("&apos;"), QStringLiteral("'"));
+                value.replace(QStringLiteral("&amp;"), QStringLiteral("&"));
+                if (value == previous)
+                    break;
+            }
+            return value;
+        };
+
+        QDomDocument snapshotDocument;
+        if (!snapshotDocument.setContent(snapshot)) {
+            const QString decodedSnapshot = decodeEscapedXml(snapshot);
+            if (!snapshotDocument.setContent(decodedSnapshot))
+                return false;
+        }
+
+        const QDomElement snapshotRoot = snapshotDocument.documentElement();
+        if (snapshotRoot.tagName() != QStringLiteral("tween_rebase_snapshot"))
+            return false;
+
+        QString tweenId = snapshotRoot.attribute(QStringLiteral("tween_id")).trimmed();
+        QString targetLayer = snapshotRoot.attribute(QStringLiteral("layer")).trimmed();
+        QString targetFrame;
+
+        QDomDocument fallbackDocument;
+        if (fallbackDocument.setContent(fallbackArg)
+                || fallbackDocument.setContent(decodeEscapedXml(fallbackArg))) {
+            const QDomElement fallbackRoot = fallbackDocument.documentElement();
+            if (tweenId.isEmpty())
+                tweenId = fallbackRoot.attribute(QStringLiteral("tween_id")).trimmed();
+            if (targetLayer.isEmpty())
+                targetLayer = fallbackRoot.attribute(QStringLiteral("target_layer")).trimmed();
+            targetFrame = fallbackRoot.attribute(QStringLiteral("target_frame")).trimmed();
+        }
+
+        QDomDocument applyDocument;
+        QDomElement applyRoot = applyDocument.createElement(QStringLiteral("tween_apply"));
+        if (!tweenId.isEmpty())
+            applyRoot.setAttribute(QStringLiteral("tween_id"), tweenId);
+        if (!targetLayer.isEmpty())
+            applyRoot.setAttribute(QStringLiteral("target_layer"), targetLayer);
+
+        QDomElement member = snapshotRoot.firstChildElement(QStringLiteral("member"));
+        int membersAdded = 0;
+        while (!member.isNull()) {
+            if (member.attribute(QStringLiteral("present"), QStringLiteral("1"))
+                    != QStringLiteral("0")) {
+                const QString objectId = member.attribute(QStringLiteral("object_id")).trimmed();
+                const QString encodedTween = member.attribute(QStringLiteral("tween")).trimmed();
+                if (!objectId.isEmpty() && !encodedTween.isEmpty()) {
+                    if (targetFrame.isEmpty())
+                        targetFrame = member.attribute(QStringLiteral("frame")).trimmed();
+
+                    QDomElement applyMember = applyDocument.createElement(QStringLiteral("member"));
+                    applyMember.setAttribute(QStringLiteral("object_id"), objectId);
+                    applyMember.setAttribute(QStringLiteral("tween"), encodedTween);
+                    applyRoot.appendChild(applyMember);
+                    ++membersAdded;
+                }
+            }
+            member = member.nextSiblingElement(QStringLiteral("member"));
+        }
+
+        if (targetFrame.isEmpty())
+            targetFrame = QStringLiteral("0");
+        applyRoot.setAttribute(QStringLiteral("target_frame"), targetFrame);
+
+        if (membersAdded == 0)
+            return false;
+
+        applyDocument.appendChild(applyRoot);
+        *rebuiltArg = applyDocument.toString(0);
+        return true;
     }
 
     bool pathsEquivalent(const QString &left, const QString &right)
@@ -1056,7 +1145,13 @@ namespace
             *errorCode = QStringLiteral("apply_motion_restore_state_failed");
             return true;
         }
-        response->setArg(originalItem->getArg().toString());
+        QString restoreArg = originalItem->getArg().toString();
+        if (!rebuildMotionApplyArgFromSnapshot(selected, restoreArg, &restoreArg)) {
+            // Fallback keeps compatibility if snapshot payload is unexpectedly
+            // malformed; authoritative state is still carried by response data.
+            restoreArg = originalItem->getArg().toString();
+        }
+        response->setArg(restoreArg);
         response->setData(selected.toUtf8());
         response->setState(packed);
         response->setExternal(true);
@@ -1206,7 +1301,9 @@ namespace
         if (!undo && !redo)
             return false;
         const QString commandId = argument.mid(15).trimmed();
-        if (commandId.isEmpty() || response->getItemType() != TupLibraryObject::Item
+        if (commandId.isEmpty()
+                || (response->getItemType() != TupLibraryObject::Item
+                    && response->getItemType() != TupLibraryObject::Svg)
                 || response->getObjectId().trimmed().isEmpty()) {
             *errorCode = QStringLiteral("set_tween_restore_invalid_request");
             return true;
@@ -1235,7 +1332,7 @@ namespace
             *errorCode = QStringLiteral("invalid_set_tween_event"); return true;
         }
         TupItemResponse *originalItem = static_cast<TupItemResponse *>(eventResponse);
-        if (originalItem->getItemType() != TupLibraryObject::Item
+        if (originalItem->getItemType() != response->getItemType()
                 || originalItem->getObjectId().trimmed() != response->getObjectId().trimmed()
                 || originalItem->getSceneIndex() != response->getSceneIndex()
                 || originalItem->getLayerIndex() != response->getLayerIndex()
@@ -1266,11 +1363,21 @@ namespace
         const QString tweenId = targetDoc.documentElement()
             .attribute(QStringLiteral("tween_id")).trimmed();
         TupFrame *frame = conversionFrameForResponse(response, project);
-        TupGraphicObject *object = frame ? frame->graphicById(response->getObjectId()) : nullptr;
-        if (!object || tweenId.isEmpty()) {
+        TupGraphicObject *object = nullptr;
+        TupSvgItem *svg = nullptr;
+        if (frame) {
+            if (response->getItemType() == TupLibraryObject::Item)
+                object = frame->graphicById(response->getObjectId());
+            else
+                svg = frame->svgById(response->getObjectId());
+        }
+        if ((response->getItemType() == TupLibraryObject::Item && !object)
+                || (response->getItemType() == TupLibraryObject::Svg && !svg)
+                || tweenId.isEmpty()) {
             *errorCode = QStringLiteral("set_tween_restore_target_missing"); return true;
         }
-        TupItemTweener *currentTween = object->tweenById(tweenId);
+        TupItemTweener *currentTween = response->getItemType() == TupLibraryObject::Item
+            ? object->tweenById(tweenId) : svg->tweenById(tweenId);
         // The source may represent a pre-existing tween of the same type but
         // with a different ID; locate that state through type on Redo.
         if (!currentTween && redo && source != QStringLiteral("<tween_absent/>")) {
@@ -1278,7 +1385,8 @@ namespace
             if (sourceDoc.setContent(source)) {
                 const QString sourceId = sourceDoc.documentElement()
                     .attribute(QStringLiteral("tween_id"));
-                currentTween = object->tweenById(sourceId);
+                currentTween = response->getItemType() == TupLibraryObject::Item
+                    ? object->tweenById(sourceId) : svg->tweenById(sourceId);
             }
         }
         QString current = QStringLiteral("<tween_absent/>");

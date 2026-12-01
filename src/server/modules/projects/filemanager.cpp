@@ -546,8 +546,15 @@ bool FileManager::load(const QString &filename, NetProject *project, const QStri
         QDir projectDir(packageHandler.importedProjectPath());
         QFile tppFile(projectDir.filePath("project.tpp"));
 
+        QColor savedDefault;
         if (tppFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
-            project->fromXml(QString::fromLocal8Bit(tppFile.readAll()));
+            const QString projectXml = QString::fromLocal8Bit(tppFile.readAll());
+            QDomDocument projectDocument;
+            if (!projectDocument.setContent(projectXml))
+                return false;
+            savedDefault = QColor(projectDocument.documentElement().firstChildElement("project")
+                                  .firstChildElement("meta").firstChildElement("defaultBgColor").text());
+            project->fromXml(projectXml);
             tppFile.close();
         } else {
             #ifdef TUP_DEBUG
@@ -599,6 +606,10 @@ bool FileManager::load(const QString &filename, NetProject *project, const QStri
                 }
             }
 
+            // Match the desktop loader for older packages without a default.
+            if (!savedDefault.isValid() && project->scenesCount() > 0)
+                project->setCurrentBgColor(project->sceneAt(0)->getBgColor());
+            project->migrateSvgInstanceIds();
             project->setOpen(true);
             return true;
         }
