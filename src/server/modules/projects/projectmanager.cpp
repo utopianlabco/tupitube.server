@@ -1224,7 +1224,8 @@ namespace
         }
 
         TupItemResponse *eventItem = static_cast<TupItemResponse *>(eventResponse);
-        if (eventItem->getItemType() != TupLibraryObject::Item
+        if ((eventItem->getItemType() != TupLibraryObject::Item
+            && eventItem->getItemType() != TupLibraryObject::Svg)
                 || eventItem->getObjectId().trimmed().isEmpty()
                 || eventItem->getObjectId().trimmed() != response->getObjectId().trimmed()
                 || eventItem->getSceneIndex() != response->getSceneIndex()) {
