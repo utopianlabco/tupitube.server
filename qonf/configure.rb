@@ -207,48 +207,51 @@ class Configure
            @options['prefix'] = "/usr/sbin"
         end
 
-        if @options['with-tupitube-dir'].nil? then
-           usage()
-        end
+          launcher_prefix = @options['prefix'] 
+          tupitube_path = @options['with-tupitube']
+          if tupitube_path.to_s.empty?
+              # Backward compatibility with older option name.
+              tupitube_path = @options['with-tupitube-dir']
+          end
+          if tupitube_path.to_s.empty?
+              raise QonfException.new("Missing required option: --with-tupitube=[tupitube home]")
+          end
 
-        launcher_prefix = @options['prefix'] 
-        tupitube_path = @options['with-tupitube-dir']
+          qt_lib_path = @options['with-qt']
 
-        # Check if running on Windows
-        if RUBY_PLATFORM =~ /mingw|mswin|cygwin/i
-            # Generate Windows .bat launcher
-            newfile = "@echo off\r\n"
-            newfile += "set TUPITUBE_HOME=" + tupitube_path + "\r\n"
-            newfile += "set TUPITUBE_PLUGIN=" + tupitube_path + "\\lib\\tupitube\\plugins\r\n"
-            newfile += "set PATH=%TUPITUBE_HOME%\\lib\\tupitube;%TUPITUBE_PLUGIN%;%PATH%\r\n"
-            newfile += "\r\n"
-            newfile += "\"%~dp0tupitube.server.bin.exe\"\r\n"
+          quazip_lib_path = @options['with-quazip']
+          ffmpeg_lib_path = @options['with-ffmpeg']
 
-            launcher = File.open("bin/tupitube.server.bat", "w") { |f|
-                       f << newfile
-            }
-        else
-            # Generate Unix bash launcher
-            newfile = "#!/bin/bash\n\n"
-            newfile += "export DISPLAY=localhost:0.0\n"
-            newfile += "/usr/bin/xhost localhost\n\n"
-            newfile += "export QT_LIB=\"/usr/local/Qt5.14.1/5.14.1/gcc_64/lib\"\n"
-            newfile += "export QUAZIP_LIB=\"/usr/local/quazip/lib\"\n"
-            newfile += "export FFMPEG_LIB=\"/usr/local/ffmpeg/lib\"\n"
-            newfile += "export TUPITUBE_HOME=\"" + tupitube_path + "\"\n"
-            newfile += "export TUPITUBE_LIB=\"" + tupitube_path + "/lib/tupitube\"\n"
-            newfile += "export TUPITUBE_PLUGIN=\"" + tupitube_path + "/lib/tupitube/plugins\"\n"
-            newfile += "export SERVER_LIB=\"" + launcher_prefix + "/lib\"\n"
-            newfile += "export LD_LIBRARY_PATH=\"$\{QT_LIB\}:$\{QUAZIP_LIB\}:$\{FFMPEG_LIB\}:$\{TUPITUBE_LIB\}:$\{TUPITUBE_PLUGIN\}:$\{SERVER_LIB\}:$LD_LIBRARY_PATH\"\n"
-            newfile += "export QT_NO_GLIB=\"1\"\n"
-            newfile += "BASE=`dirname $0`\n\n"
-            newfile += "exec ${BASE}/tupitube.server.bin >& /tmp/debug.log"
+          if qt_lib_path.to_s.empty?
+              qt_lib_path = "/home/xtingray/Qt5/5.15.2/gcc_64/lib"
+          end
 
-            launcher = File.open("bin/tupitube.server", "w") { |f|
-                       f << newfile
-                       f.chmod(0755)
-            }
-        end
+          if quazip_lib_path.to_s.empty?
+              quazip_lib_path = "/usr/local/quazip/lib"
+          end
+
+          if ffmpeg_lib_path.to_s.empty?
+              ffmpeg_lib_path = "/usr/local/ffmpeg/lib"
+          end
+
+        # Generate Unix bash launcher
+        newfile = "#!/bin/bash\n\n"
+        newfile += "export QT_LIB=\"" + qt_lib_path + "\"\n"
+        newfile += "export QUAZIP_LIB=\"" + quazip_lib_path + "\"\n"
+        newfile += "export FFMPEG_LIB=\"" + ffmpeg_lib_path + "\"\n"
+        newfile += "export TUPITUBE_HOME=\"" + tupitube_path + "\"\n"
+        newfile += "export TUPITUBE_LIB=\"" + tupitube_path + "/lib/tupitube\"\n"
+        newfile += "export TUPITUBE_PLUGIN=\"" + tupitube_path + "/lib/tupitube/plugins\"\n"
+        newfile += "export SERVER_LIB=\"" + launcher_prefix + "/lib\"\n"
+        newfile += "export LD_LIBRARY_PATH=\"$\{QT_LIB\}:$\{QUAZIP_LIB\}:$\{FFMPEG_LIB\}:$\{TUPITUBE_LIB\}:$\{TUPITUBE_PLUGIN\}:$\{SERVER_LIB\}:$LD_LIBRARY_PATH\"\n"
+        newfile += "export QT_NO_GLIB=\"1\"\n"
+        newfile += "BASE=`dirname $0`\n\n"
+        newfile += "exec ${BASE}/tupitube.server.bin >& /tmp/debug.log"
+
+        launcher = File.open("bin/tupitube.server", "w") { |f|
+                   f << newfile
+                   f.chmod(0755)
+        }
 
     end
 end

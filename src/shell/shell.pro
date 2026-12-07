@@ -43,14 +43,14 @@ unix {
     INSTALLS += launcher 
 
     # Set your QT DIR path here
-    QT_PLUGINS = /usr/local/Qt5.14.1/5.14.1/gcc_64/plugins
+    QT_PLUGINS = /home/xtingray/Qt5/5.15.2/gcc_64/plugins
 
     launcher.path = /bin
     launcher.target = ../../bin/
     launcher.commands += mkdir -p $(INSTALL_ROOT)/bin/platforms;
     launcher.commands += cp -v $$QT_PLUGINS/platforms/libqxcb.so $(INSTALL_ROOT)/bin/platforms/;
     launcher.commands += mkdir -p $(INSTALL_ROOT)/bin/sqldrivers;
-    launcher.commands += cp -v $$QT_PLUGINS/sqldrivers/libqsqlmysql.so $(INSTALL_ROOT)/bin/sqldrivers/;
+    launcher.commands += cp -v $$QT_PLUGINS/sqldrivers/libqsqlite.so $(INSTALL_ROOT)/bin/sqldrivers/;
     launcher.commands += cp -rv --preserve=mode ../../bin/* $(INSTALL_ROOT)/bin
 
     INCLUDEPATH += /usr/local/quazip/include/quazip

@@ -7,11 +7,14 @@ def usage
     puts <<_EOH_
    Use: ./configure [options]
     options:
-        --help, -h                          : Show this message
-        --prefix=[prefix]                   : Set prefix
-        --with-debug                        : Enable debug
-        --with-tupitube-dir=[tupitube home] : Set TupiTube Desk home
-        --with-data-dir=[data path]         : Set TupiTube Server repository path (database and animation files)
+        --help, -h                      : Show this message
+        --prefix=[prefix]               : Set prefix
+        --with-debug                    : Enable debug
+        --with-tupitube=[tupitube home] : Set TupiTube Desk home
+        --with-data-path=[data path]    : Set TupiTube Server repository path (database and animation files)
+        --with-qt=[qt lib path]         : Set Qt libraries path for launcher (QT_LIB)
+        --with-quazip=[quazip lib path] : Set QuaZIP libraries path for launcher (QUAZIP_LIB)
+        --with-ffmpeg=[ffmpeg lib path] : Set FFmpeg libraries path for launcher (FFMPEG_LIB)
 _EOH_
     exit 0
 end
@@ -23,7 +26,7 @@ begin
        usage()
     end
 
-    tupitube_dir = conf.argumentValue("with-tupitube-dir")
+    tupitube_dir = conf.argumentValue("with-tupitube")
     
     if tupitube_dir.to_s.empty?
         tupitube_dir = ENV["TUPITUBE_HOME"]
@@ -38,7 +41,7 @@ begin
 
         tupidir = File.expand_path(tupitube_dir)
 
-        # Set PLUGINS_PATH in tests/tests.pro based on --with-tupitube-dir
+        # Set PLUGINS_PATH in tests/tests.pro based on --with-tupitube
         tests_pro = File.join(File.dirname(__FILE__), "tests", "tests.pro")
         plugins_path = File.join(tupidir, "lib", "tupitube", "plugins")
 
@@ -93,7 +96,7 @@ begin
        print "[ \033[91mOFF\033[0m ]\n"
     end
 
-    data_dir = conf.argumentValue("with-data-dir")
+    data_dir = conf.argumentValue("with-data-path")
     if !data_dir.to_s.empty?
        data_dir = File.expand_path(data_dir)
        config.addDefine("DEFAULT_DATA_PATH=\\\"#{data_dir}\\\"")
