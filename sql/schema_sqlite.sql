@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS tupitube_student (
     projects_public_policy INTEGER DEFAULT 0,
     files_public_policy INTEGER DEFAULT 0,
     works_public_policy INTEGER DEFAULT 0,
-    class_id INTEGER NOT NULL,
+    class_id INTEGER,
     created_at DATETIME DEFAULT (datetime('now')),
     updated_at DATETIME DEFAULT (datetime('now')),
     FOREIGN KEY (class_id) REFERENCES tupitube_class(class_id) ON DELETE RESTRICT
@@ -49,8 +49,8 @@ CREATE TABLE IF NOT EXISTS tupitube_project (
     filename VARCHAR(255) NOT NULL,
     is_public INTEGER DEFAULT 0,
     is_shared INTEGER DEFAULT 0,
-    class_id INTEGER NOT NULL,
-    period_id INTEGER NOT NULL,
+    class_id INTEGER,
+    period_id INTEGER,
     group_project INTEGER DEFAULT 0, -- 0: individual, 1: group
 
     -- Server-authoritative collaboration state.
@@ -153,8 +153,8 @@ CREATE TABLE IF NOT EXISTS tupitube_grade (
     project_id INTEGER NOT NULL,
     student_id INTEGER NOT NULL,
     teacher_student_id INTEGER DEFAULT 0,
-    period_id INTEGER NOT NULL,
-    class_id INTEGER NOT NULL,
+    period_id INTEGER,
+    class_id INTEGER,
     grade TEXT NOT NULL,
     comments TEXT,
     created_at DATETIME DEFAULT (datetime('now')),

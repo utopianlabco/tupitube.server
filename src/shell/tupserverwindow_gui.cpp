@@ -223,7 +223,6 @@ void TupServerWindow::setupClassesTab()
     m_editClassButton = new QPushButton(tr("Edit Class"));
     m_removeClassButton = new QPushButton(tr("Remove Class"));
     m_gradeBookButton = new QPushButton(tr("Grade Book"));
-    m_gradeBookButton->setIcon(style()->standardIcon(QStyle::SP_FileDialogDetailedView));
     classBtnLayout->addWidget(m_addClassButton);
     classBtnLayout->addWidget(m_editClassButton);
     classBtnLayout->addWidget(m_removeClassButton);
@@ -321,7 +320,7 @@ void TupServerWindow::setupStatusTab()
     infoGroupLayout->addLayout(infoLayout);
     infoGroupLayout->addStretch();
 
-    // Broadcast button at right side inside the group box
+    // Keep this as the only icon-based button (speaker/broadcast).
     m_broadcastButton = new QPushButton();
     m_broadcastButton->setIcon(QIcon(":/icons/broadcast.png"));
     m_broadcastButton->setIconSize(QSize(40, 40));
@@ -459,37 +458,31 @@ void TupServerWindow::setupProjectsTab()
     QHBoxLayout *projectButtonLayout = new QHBoxLayout();
 
     m_createProjectButton = new QPushButton(tr("Create Project"));
-    m_createProjectButton->setIcon(style()->standardIcon(QStyle::SP_FileDialogNewFolder));
     connect(m_createProjectButton, &QPushButton::clicked, this, &TupServerWindow::createProject);
     projectButtonLayout->addWidget(m_createProjectButton);
 
     m_manageCollaboratorsButton = new QPushButton(tr("Manage Collaborators"));
-    m_manageCollaboratorsButton->setIcon(style()->standardIcon(QStyle::SP_FileDialogDetailedView));
     m_manageCollaboratorsButton->setEnabled(false);
     connect(m_manageCollaboratorsButton, &QPushButton::clicked, this, &TupServerWindow::manageCollaborators);
     projectButtonLayout->addWidget(m_manageCollaboratorsButton);
 
     m_viewChatButton = new QPushButton(tr("View Chat"));
-    m_viewChatButton->setIcon(style()->standardIcon(QStyle::SP_MessageBoxInformation));
     m_viewChatButton->setEnabled(false);
     connect(m_viewChatButton, &QPushButton::clicked, this, &TupServerWindow::viewProjectChat);
     projectButtonLayout->addWidget(m_viewChatButton);
 
     m_removeProjectButton = new QPushButton(tr("Remove Project"));
-    m_removeProjectButton->setIcon(style()->standardIcon(QStyle::SP_TrashIcon));
     m_removeProjectButton->setEnabled(false);
     connect(m_removeProjectButton, &QPushButton::clicked, this, &TupServerWindow::removeProject);
     projectButtonLayout->addWidget(m_removeProjectButton);
 
     m_playProjectButton = new QPushButton(tr("Play"));
-    m_playProjectButton->setIcon(style()->standardIcon(QStyle::SP_MediaPlay));
     m_playProjectButton->setEnabled(false);
     m_playProjectButton->setToolTip(tr("Render if needed and play the project MP4"));
     connect(m_playProjectButton, &QPushButton::clicked, this, &TupServerWindow::playProject);
     projectButtonLayout->addWidget(m_playProjectButton);
 
     m_gradeProjectButton = new QPushButton(tr("Grade"));
-    m_gradeProjectButton->setIcon(style()->standardIcon(QStyle::SP_DialogApplyButton));
     m_gradeProjectButton->setEnabled(false);
     m_gradeProjectButton->setToolTip(tr("Assign a grade to this project"));
     connect(m_gradeProjectButton, &QPushButton::clicked, this, &TupServerWindow::gradeProject);

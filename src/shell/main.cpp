@@ -110,8 +110,7 @@ int main(int argc, char *argv[])
         QLabel *pathLabel = new QLabel("Data Path:");
         QLineEdit *pathEdit = new QLineEdit();
         pathEdit->setReadOnly(true);
-        QPushButton *browseBtn = new QPushButton;
-        browseBtn->setIcon(pathDialog.style()->standardIcon(QStyle::SP_DirOpenIcon));
+        QPushButton *browseBtn = new QPushButton("Browse...");
         browseBtn->setToolTip("Browse for data directory");
         rowLayout->addWidget(pathLabel);
         rowLayout->addWidget(pathEdit);
@@ -290,44 +289,23 @@ int main(int argc, char *argv[])
 
         // Print wizard information to the console
         qDebug() << "[main.cpp] Wizard Data:";
-        qDebug() << "  Class Name:" << wizard.field("className").toString();
-        qDebug() << "  Class Year:" << wizard.field("classYear").toInt();
-        qDebug() << "  Class Description:" << wizard.field("classDesc").toString();
-        qDebug() << "  Period Name:" << wizard.field("periodName").toString();
-        qDebug() << "  Period Year:" << wizard.field("periodYear").toInt();
-        qDebug() << "  Period Start Date:" << wizard.field("periodStartDate").toDate();
-        qDebug() << "  Period End Date:" << wizard.field("periodEndDate").toDate();
         qDebug() << "  Student Username:" << wizard.field("studentUsername").toString();
         qDebug() << "  Student Full Name:" << wizard.field("studentFullName").toString();
-        qDebug() << "  Student Password:" << wizard.field("studentPassword").toString();
         qDebug() << "  Student Is Creator:" << wizard.field("studentIsCreator").toBool();
-        qDebug() << "  Student Class:" << wizard.field("studentClass").toString();
 
         // Save wizard information to the database
-        QString className = wizard.field("className").toString();
-        int classYear = wizard.field("classYear").toInt();
-        QString classDesc = wizard.field("classDesc").toString();
-        QString periodName = wizard.field("periodName").toString();
-        int periodYear = wizard.field("periodYear").toInt();
-        QDate periodStartDate = wizard.field("periodStartDate").toDate();
-        QDate periodEndDate = wizard.field("periodEndDate").toDate();
         QString studentUsername = wizard.field("studentUsername").toString();
         QString studentFullName = wizard.field("studentFullName").toString();
         QString studentPassword = wizard.field("studentPassword").toString();
         bool studentIsCreator = wizard.field("studentIsCreator").toBool();
-        QString studentClass = wizard.field("studentClass").toString();
 
         QCryptographicHash md5(QCryptographicHash::Md5);
         md5.addData(studentPassword.toUtf8());
         QString hashedPassword = md5.result().toHex();
 
-        bool classOk = m_dbHandler->addClass(className, classYear, classDesc);
-        bool periodOk = m_dbHandler->addPeriod(periodName, periodYear, periodStartDate.toString("yyyy-MM-dd"), periodEndDate.toString("yyyy-MM-dd"));
-        int newClassId = m_dbHandler->getClassIdByName(className);
-        bool studentOk = (newClassId > 0) && m_dbHandler->addStudent(studentUsername, studentFullName, hashedPassword, true, studentIsCreator, newClassId);
+        // class_id is optional in the current schema; pass -1 to store NULL.
+        bool studentOk = m_dbHandler->addStudent(studentUsername, studentFullName, hashedPassword, true, studentIsCreator, -1);
 
-        qDebug() << "[main.cpp] addClass result:" << classOk;
-        qDebug() << "[main.cpp] addPeriod result:" << periodOk;
         qDebug() << "[main.cpp] addStudent result:" << studentOk;
     }
 

@@ -1105,12 +1105,10 @@ void TupServerWindow::createProject()
     // Transfer buttons (center)
     QVBoxLayout *buttonLayout = new QVBoxLayout();
     buttonLayout->addStretch();
-    QPushButton *addCollabButton = new QPushButton(" " + tr("Add"));
-    addCollabButton->setIcon(style()->standardIcon(QStyle::SP_ArrowRight));
+    QPushButton *addCollabButton = new QPushButton(tr("Add"));
     addCollabButton->setToolTip(tr("Add selected students as collaborators"));
     buttonLayout->addWidget(addCollabButton);
-    QPushButton *removeCollabButton = new QPushButton(" " + tr("Remove"));
-    removeCollabButton->setIcon(style()->standardIcon(QStyle::SP_ArrowLeft));
+    QPushButton *removeCollabButton = new QPushButton(tr("Remove"));
     removeCollabButton->setToolTip(tr("Remove selected collaborators"));
     buttonLayout->addWidget(removeCollabButton);
     buttonLayout->addStretch();
@@ -1285,12 +1283,10 @@ void TupServerWindow::manageCollaborators()
     // Transfer buttons (center)
     QVBoxLayout *buttonLayout = new QVBoxLayout();
     buttonLayout->addStretch();
-    QPushButton *addButton = new QPushButton(" " + tr("Add"));
-    addButton->setIcon(style()->standardIcon(QStyle::SP_ArrowRight));
+    QPushButton *addButton = new QPushButton(tr("Add"));
     addButton->setToolTip(tr("Add selected students as collaborators"));
     buttonLayout->addWidget(addButton);
-    QPushButton *removeButton = new QPushButton(" " + tr("Remove"));
-    removeButton->setIcon(style()->standardIcon(QStyle::SP_ArrowLeft));
+    QPushButton *removeButton = new QPushButton(tr("Remove"));
     removeButton->setToolTip(tr("Remove selected collaborators"));
     buttonLayout->addWidget(removeButton);
     // Disable remove button if currentList is empty

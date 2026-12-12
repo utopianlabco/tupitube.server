@@ -49,6 +49,7 @@
 #include <QCheckBox>
 #include <QDebug>
 
+/*
 // --- Class Page ---
 class ClassPage : public QWizardPage {
 public:
@@ -133,6 +134,7 @@ public:
     QDateEdit *endDateEdit;
     QLabel *errorLabel;
 };
+*/
 
 // --- Student Page ---
 
@@ -147,8 +149,6 @@ StudentPage::StudentPage(QWidget *parent) : QWizardPage(parent) {
     studentConfirmPasswordEdit->setEchoMode(QLineEdit::Password);
     isCreatorCheck = new QCheckBox("Is Creator");
     isCreatorCheck->setChecked(true);
-    studentClassEdit = new QLineEdit;
-    studentClassEdit->setReadOnly(true); // Will be set from class page after wizard is constructed
     passwordMismatchLabel = new QLabel;
     passwordMismatchLabel->setStyleSheet("color: red");
     passwordMismatchLabel->setVisible(false);
@@ -157,7 +157,6 @@ StudentPage::StudentPage(QWidget *parent) : QWizardPage(parent) {
     layout->addRow("Password:", studentPasswordEdit);
     layout->addRow("Confirm Password:", studentConfirmPasswordEdit);
     layout->addRow(passwordMismatchLabel);
-    layout->addRow("Class:", studentClassEdit);
     layout->addRow(isCreatorCheck);
     setLayout(layout);
     registerField("studentUsername*", studentUsernameEdit);
@@ -166,22 +165,19 @@ StudentPage::StudentPage(QWidget *parent) : QWizardPage(parent) {
     // Always enabled by default, do not show checkbox
     registerField("studentIsEnabled", new QWidget, "visible", "visible"); // dummy, not used
     registerField("studentIsCreator", isCreatorCheck);
-    registerField("studentClass", studentClassEdit);
 
     // Connect signals to update completeness
     connect(studentUsernameEdit, &QLineEdit::textChanged, this, &StudentPage::onFieldChanged);
     connect(studentFullNameEdit, &QLineEdit::textChanged, this, &StudentPage::onFieldChanged);
     connect(studentPasswordEdit, &QLineEdit::textChanged, this, &StudentPage::onFieldChanged);
     connect(studentConfirmPasswordEdit, &QLineEdit::textChanged, this, &StudentPage::onFieldChanged);
-    connect(studentClassEdit, &QLineEdit::textChanged, this, &StudentPage::onFieldChanged);
 }
 
 bool StudentPage::isComplete() const {
     bool allFilled = !studentUsernameEdit->text().isEmpty()
         && !studentFullNameEdit->text().isEmpty()
         && !studentPasswordEdit->text().isEmpty()
-        && !studentConfirmPasswordEdit->text().isEmpty()
-        && !studentClassEdit->text().isEmpty();
+        && !studentConfirmPasswordEdit->text().isEmpty();
     bool passwordsMatch = studentPasswordEdit->text() == studentConfirmPasswordEdit->text();
     return allFilled && passwordsMatch;
 }
@@ -199,28 +195,14 @@ void StudentPage::onFieldChanged() {
 // --- FirstLaunchWizard Implementation ---
 FirstLaunchWizard::FirstLaunchWizard(QWidget *parent) : QWizard(parent) {
     setWindowTitle("First Launch Setup Wizard");
-    ClassPage *classPage = new ClassPage;
-    PeriodPage *periodPage = new PeriodPage;
     StudentPage *studentPage = new StudentPage;
-    addPage(classPage);
-    addPage(periodPage);
+
+    // Class and Period pages are intentionally disabled for first-launch simplification.
+    // addPage(classPage);
+    // addPage(periodPage);
     addPage(studentPage);
 
-    // Set the class name in the student page after the class page is completed
-    connect(this, &QWizard::currentIdChanged, this, [this, classPage, studentPage](int id) {
-        if (id == 2) { // Student page
-            studentPage->studentClassEdit->setText(classPage->classNameEdit->text());
-        }
-    });
-
-    // Replace Next and Back button text with arrow icons
-    QPushButton *nextBtn = new QPushButton;
-    nextBtn->setIcon(style()->standardIcon(QStyle::SP_ArrowForward));
-    setButton(QWizard::NextButton, nextBtn);
-
-    QPushButton *backBtn = new QPushButton;
-    backBtn->setIcon(style()->standardIcon(QStyle::SP_ArrowBack));
-    setButton(QWizard::BackButton, backBtn);
+    // Keep default wizard buttons with text labels.
 }
 
 void FirstLaunchWizard::showEvent(QShowEvent *event) {

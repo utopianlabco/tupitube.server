@@ -211,7 +211,7 @@ void DatabaseHandler::createDatabaseSchema()
         "projects_public_policy INTEGER DEFAULT 0,"
         "files_public_policy INTEGER DEFAULT 0,"
         "works_public_policy INTEGER DEFAULT 0,"
-        "class_id INTEGER NOT NULL,"
+        "class_id INTEGER,"
         "created_at DATETIME DEFAULT (datetime('now')),"
         "updated_at DATETIME DEFAULT (datetime('now')),"
         "FOREIGN KEY (class_id) REFERENCES tupitube_class(class_id)"
@@ -228,8 +228,8 @@ void DatabaseHandler::createDatabaseSchema()
         "filename VARCHAR(255) NOT NULL,"
         "is_public INTEGER DEFAULT 0,"
         "is_shared INTEGER DEFAULT 0,"
-        "class_id INTEGER NOT NULL,"
-        "period_id INTEGER NOT NULL,"
+        "class_id INTEGER,"
+        "period_id INTEGER,"
         "group_project INTEGER DEFAULT 0,"
         "current_revision INTEGER NOT NULL DEFAULT 0 CHECK (current_revision >= 0),"
         "snapshot_revision INTEGER NOT NULL DEFAULT 0 CHECK (snapshot_revision >= 0),"
@@ -371,8 +371,8 @@ void DatabaseHandler::createDatabaseSchema()
         "project_id INTEGER NOT NULL,"
         "student_id INTEGER NOT NULL,"
         "teacher_student_id INTEGER NOT NULL DEFAULT 0,"
-        "period_id INTEGER NOT NULL,"
-        "class_id INTEGER NOT NULL,"
+        "period_id INTEGER,"
+        "class_id INTEGER,"
         "grade TEXT NOT NULL,"
         "comments TEXT,"
         "created_at DATETIME DEFAULT (datetime('now')),"
@@ -514,9 +514,9 @@ bool DatabaseHandler::addProject(const NetProject *project)
         qDebug() << "[DatabaseHandler::addProject()] - SQL: " << sql;
     #endif
 
-    // New fields for schema compliance
-    int classId = project->property("class_id").toInt();
-    int periodId = project->property("period_id").toInt();
+    // Optional fields: <= 0 means NULL (unassigned)
+    const int classId = project->property("class_id").toInt();
+    const int periodId = project->property("period_id").toInt();
     bool groupProject = project->property("group_project").toBool();
     QList<int> studentIds = project->property("student_ids").value<QList<int>>();
 
@@ -530,8 +530,8 @@ bool DatabaseHandler::addProject(const NetProject *project)
     sql += "'" + project->filename() + "', ";
     sql += isPublic + ", ";
     sql += isShared + ", ";
-    sql += QString::number(classId) + ", ";
-    sql += QString::number(periodId) + ", ";
+    sql += (classId > 0) ? (QString::number(classId) + ", ") : QString("NULL, ");
+    sql += (periodId > 0) ? (QString::number(periodId) + ", ") : QString("NULL, ");
     sql += (groupProject ? "1" : "0") + QString(", ");
     sql += "datetime('now'), ";
     sql += "datetime('now'))";
@@ -1030,7 +1030,10 @@ bool DatabaseHandler::addStudent(const QString &studentname, const QString &name
     query.addBindValue(password);
     query.addBindValue(isEnabled ? 1 : 0);
     query.addBindValue(isCreator ? 1 : 0);
-    query.addBindValue(classId);
+    if (classId > 0)
+        query.addBindValue(classId);
+    else
+        query.addBindValue(QVariant(QVariant::Int));
     return query.exec();
 }
 
@@ -1043,7 +1046,10 @@ bool DatabaseHandler::updateStudent(int studentId, const QString &studentname, c
         query.addBindValue(name);
         query.addBindValue(isEnabled ? 1 : 0);
         query.addBindValue(isCreator ? 1 : 0);
-        query.addBindValue(classId);
+        if (classId > 0)
+            query.addBindValue(classId);
+        else
+            query.addBindValue(QVariant(QVariant::Int));
         query.addBindValue(studentId);
     } else {
         query.prepare("UPDATE tupitube_student SET studentname=?, name=?, password=?, is_enabled=?, is_creator=?, class_id=?, updated_at=datetime('now') WHERE student_id=?");
@@ -1052,7 +1058,10 @@ bool DatabaseHandler::updateStudent(int studentId, const QString &studentname, c
         query.addBindValue(password);
         query.addBindValue(isEnabled ? 1 : 0);
         query.addBindValue(isCreator ? 1 : 0);
-        query.addBindValue(classId);
+        if (classId > 0)
+            query.addBindValue(classId);
+        else
+            query.addBindValue(QVariant(QVariant::Int));
         query.addBindValue(studentId);
     }
     return query.exec();
@@ -1313,35 +1322,40 @@ bool DatabaseHandler::createEmptyProject(const QString &title, const QString &de
 
     bool isShared = !collaboratorIds.isEmpty();
 
-    // Look up the class_id for the owner student
+    // class_id is optional. If owner has no class assigned, keep class_id as NULL.
     int classId = -1;
     {
         QSqlQuery classQuery;
         classQuery.prepare("SELECT class_id FROM tupitube_student WHERE student_id = ?");
         classQuery.addBindValue(ownerId);
         if (classQuery.exec() && classQuery.next()) {
-            classId = classQuery.value(0).toInt();
+            const QVariant value = classQuery.value(0);
+            if (!value.isNull())
+                classId = value.toInt();
         }
-    }
-    if (classId == -1) {
-        #ifdef TUP_DEBUG
-        qWarning() << "[DatabaseHandler::createEmptyProject()] - Could not find class_id for owner student:" << ownerId;
-        #endif
-        return false;
     }
     int groupProject = isShared ? 1 : 0;
 
-    QString sql = "INSERT INTO tupitube_project (title, description, student_id, filename, is_shared, class_id, period_id, group_project) VALUES (";
-    sql += "'" + title + "', ";
-    sql += "'" + description + "', ";
-    sql += QString::number(ownerId) + ", ";
-    sql += "'" + filename + "', ";
-    sql += QString::number(isShared ? 1 : 0) + ", ";
-    sql += QString::number(classId) + ", ";
-    sql += QString::number(periodId) + ", ";
-    sql += QString::number(groupProject) + ")";
     QSqlQuery query;
-    bool isOk = query.exec(sql);
+    query.prepare("INSERT INTO tupitube_project (title, description, student_id, filename, is_shared, class_id, period_id, group_project) "
+                  "VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+    query.addBindValue(title);
+    query.addBindValue(description);
+    query.addBindValue(ownerId);
+    query.addBindValue(filename);
+    query.addBindValue(isShared ? 1 : 0);
+    if (classId > 0)
+        query.addBindValue(classId);
+    else
+        query.addBindValue(QVariant(QVariant::Int));
+
+    if (periodId > 0)
+        query.addBindValue(periodId);
+    else
+        query.addBindValue(QVariant(QVariant::Int));
+
+    query.addBindValue(groupProject);
+    bool isOk = query.exec();
 
     if (!isOk) {
         #ifdef TUP_DEBUG
@@ -1744,12 +1758,28 @@ bool DatabaseHandler::saveGrade(int projectId, int studentId, int teacherStudent
     // Check whether a grade record already exists for this key
     query.prepare("SELECT grade_id FROM tupitube_grade "
                   "WHERE project_id = ? AND student_id = ? AND teacher_student_id = ? "
-                  "AND period_id = ? AND class_id = ?");
+                  "AND ((period_id = ?) OR (period_id IS NULL AND ? IS NULL)) "
+                  "AND ((class_id = ?) OR (class_id IS NULL AND ? IS NULL))");
     query.addBindValue(projectId);
     query.addBindValue(studentId);
     query.addBindValue(teacherStudentId);
-    query.addBindValue(periodId);
-    query.addBindValue(classId);
+    if (periodId > 0)
+        query.addBindValue(periodId);
+    else
+        query.addBindValue(QVariant(QVariant::Int));
+    if (periodId > 0)
+        query.addBindValue(periodId);
+    else
+        query.addBindValue(QVariant(QVariant::Int));
+
+    if (classId > 0)
+        query.addBindValue(classId);
+    else
+        query.addBindValue(QVariant(QVariant::Int));
+    if (classId > 0)
+        query.addBindValue(classId);
+    else
+        query.addBindValue(QVariant(QVariant::Int));
 
     if (!query.exec()) {
         #ifdef TUP_DEBUG
@@ -1765,14 +1795,30 @@ bool DatabaseHandler::saveGrade(int projectId, int studentId, int teacherStudent
         upd.prepare("UPDATE tupitube_grade "
                     "SET grade = ?, comments = ?, updated_at = datetime('now') "
                     "WHERE project_id = ? AND student_id = ? AND teacher_student_id = ? "
-                    "AND period_id = ? AND class_id = ?");
+                    "AND ((period_id = ?) OR (period_id IS NULL AND ? IS NULL)) "
+                    "AND ((class_id = ?) OR (class_id IS NULL AND ? IS NULL))");
         upd.addBindValue(grade);
         upd.addBindValue(comments);
         upd.addBindValue(projectId);
         upd.addBindValue(studentId);
         upd.addBindValue(teacherStudentId);
-        upd.addBindValue(periodId);
-        upd.addBindValue(classId);
+        if (periodId > 0)
+            upd.addBindValue(periodId);
+        else
+            upd.addBindValue(QVariant(QVariant::Int));
+        if (periodId > 0)
+            upd.addBindValue(periodId);
+        else
+            upd.addBindValue(QVariant(QVariant::Int));
+
+        if (classId > 0)
+            upd.addBindValue(classId);
+        else
+            upd.addBindValue(QVariant(QVariant::Int));
+        if (classId > 0)
+            upd.addBindValue(classId);
+        else
+            upd.addBindValue(QVariant(QVariant::Int));
         ok = upd.exec();
         #ifdef TUP_DEBUG
             if (!ok)
@@ -1788,8 +1834,14 @@ bool DatabaseHandler::saveGrade(int projectId, int studentId, int teacherStudent
         ins.addBindValue(projectId);
         ins.addBindValue(studentId);
         ins.addBindValue(teacherStudentId);
-        ins.addBindValue(periodId);
-        ins.addBindValue(classId);
+        if (periodId > 0)
+            ins.addBindValue(periodId);
+        else
+            ins.addBindValue(QVariant(QVariant::Int));
+        if (classId > 0)
+            ins.addBindValue(classId);
+        else
+            ins.addBindValue(QVariant(QVariant::Int));
         ins.addBindValue(grade);
         ins.addBindValue(comments);
         ok = ins.exec();

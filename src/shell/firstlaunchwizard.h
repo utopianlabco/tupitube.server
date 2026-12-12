@@ -50,7 +50,6 @@ public:
     QLineEdit *studentPasswordEdit;
     QLineEdit *studentConfirmPasswordEdit;
     QCheckBox *isCreatorCheck;
-    QLineEdit *studentClassEdit;
     QLabel *passwordMismatchLabel;
     bool isComplete() const override;
 private slots:
