@@ -1604,14 +1604,8 @@ void ProjectManager::createProject(Connection *connection)
             break;
         }
     }
-    if (selectedPeriodId != -1) {
+    if (selectedPeriodId > 0) {
         project->setProperty("period_id", selectedPeriodId);
-    } else {
-        // No valid period found for today, handle as needed (error, fallback, etc.)
-        connection->sendNotification(300, QObject::tr("No valid Period found for today's date. Cannot create project."), Notification::Error);
-        connection->close();
-        delete project;
-        return;
     }
 
     // --- Resolve class_id from the student record ---
@@ -1619,16 +1613,11 @@ void ProjectManager::createProject(Connection *connection)
     QSqlQuery classQuery;
     classQuery.prepare("SELECT class_id FROM tupitube_student WHERE student_id = ?");
     classQuery.addBindValue(studentID);
-    if (classQuery.exec() && classQuery.next()) {
+    if (classQuery.exec() && classQuery.next() && !classQuery.value(0).isNull()) {
         studentClassId = classQuery.value(0).toInt();
     }
-    if (studentClassId == -1) {
-        connection->sendNotification(300, QObject::tr("No class assigned to this student. Cannot create project."), Notification::Error);
-        connection->close();
-        delete project;
-        return;
-    }
-    project->setProperty("class_id", studentClassId);
+    if (studentClassId > 0)
+        project->setProperty("class_id", studentClassId);
 
     bool dbSuccess = false;
     bool saved = project->save();
@@ -1922,15 +1911,8 @@ void ProjectManager::importProject(Connection *connection, const QString &path, 
     classQuery.addBindValue(studentID);
     if (classQuery.exec() && classQuery.next() && !classQuery.value(0).isNull())
         studentClassId = classQuery.value(0).toInt();
-    if (studentClassId <= 0) {
-        qWarning() << "[ProjectManager::importProject()] Student has no valid class:" << studentID;
-        connection->sendNotification(300,
-            QObject::tr("Cannot import project: student has no assigned class"), Notification::Error);
-        cleanupFailedImport();
-        delete project;
-        return;
-    }
-    project->setProperty("class_id", studentClassId);
+    if (studentClassId > 0)
+        project->setProperty("class_id", studentClassId);
 
     int selectedPeriodId = -1;
     const QList<DatabaseHandler::PeriodInfo> periods = m_dbHandler->getAllPeriods();
@@ -1944,15 +1926,8 @@ void ProjectManager::importProject(Connection *connection, const QString &path, 
             break;
         }
     }
-    if (selectedPeriodId <= 0) {
-        qWarning() << "[ProjectManager::importProject()] No active academic period";
-        connection->sendNotification(300,
-            QObject::tr("Cannot import project: no current academic period"), Notification::Error);
-        cleanupFailedImport();
-        delete project;
-        return;
-    }
-    project->setProperty("period_id", selectedPeriodId);
+    if (selectedPeriodId > 0)
+        project->setProperty("period_id", selectedPeriodId);
 
     if (!m_dbHandler->addProject(project)) {
         qWarning() << "[ProjectManager::importProject()] Cannot register project:" << filename;

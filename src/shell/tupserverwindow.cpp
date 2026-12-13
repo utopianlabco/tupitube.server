@@ -664,36 +664,8 @@ void TupServerWindow::refreshStudentsList(const QString &filter)
 
 void TupServerWindow::addStudent()
 {
-    // Check for at least one Class and one Period before allowing user creation
+    // Class is optional; period is unrelated to student creation.
     QList<DatabaseHandler::ClassInfo> classes = m_dbHandler->getAllClasses();
-    QList<DatabaseHandler::PeriodInfo> periods = m_dbHandler->getAllPeriods();
-    if (classes.isEmpty() || periods.isEmpty()) {
-        QString missing;
-        bool needClass = classes.isEmpty();
-        bool needPeriod = periods.isEmpty();
-        if (needClass && needPeriod) {
-            missing = tr("No Classes and Periods found. Please create at least one Class and one Period before adding a student.");
-        } else if (needClass) {
-            missing = tr("No Classes found. Please create at least one Class before adding a student.");
-        } else {
-            missing = tr("No Periods found. Please create at least one Period before adding a student.");
-        }
-        QMessageBox::warning(this, tr("Cannot Add Student"), missing);
-        // After Ok, activate Classes tab and open the appropriate dialog
-        if (m_tabWidget && m_classesTab) {
-            int idx = m_tabWidget->indexOf(m_classesTab);
-            if (idx != -1) {
-                m_tabWidget->setCurrentIndex(idx);
-                // Open Add Class or Add Period dialog as needed
-                if (needClass) {
-                    onAddClass();
-                } else if (needPeriod) {
-                    onAddPeriod();
-                }
-            }
-        }
-        return;
-    }
 
     QDialog dialog(this);
     dialog.setWindowTitle(tr("Add New Student"));
@@ -707,10 +679,11 @@ void TupServerWindow::addStudent()
 
     QComboBox *classCombo = new QComboBox();
     classCombo->setEditable(false);
+    classCombo->addItem(tr("(No class)"), -1);
     for (const auto &c : classes) {
         classCombo->addItem(QString("%1 (%2)").arg(c.name).arg(c.year), c.classId);
     }
-    formLayout->addRow(tr("Class:"), classCombo);
+    formLayout->addRow(tr("Class (optional):"), classCombo);
 
     QLineEdit *studentnameEdit = new QLineEdit();
     studentnameEdit->setPlaceholderText(tr("Enter username"));
@@ -774,10 +747,6 @@ void TupServerWindow::addStudent()
     if (dialog.exec() == QDialog::Accepted) {
         QString studentname = studentnameEdit->text().trimmed();
         QString name = nameEdit->text().trimmed();
-        if (classCombo->currentIndex() < 0) {
-            QMessageBox::warning(this, tr("Input Error"), tr("You must select a class."));
-            return;
-        }
         int classId = classCombo->currentData().toInt();
         QString password = passwordEdit->text();
         QString confirmPassword = confirmPasswordEdit->text();
@@ -831,15 +800,16 @@ void TupServerWindow::editStudent()
     QComboBox *classCombo = new QComboBox();
     classCombo->setEditable(false);
     QList<DatabaseHandler::ClassInfo> classes = m_dbHandler->getAllClasses();
+    classCombo->addItem(tr("(No class)"), -1);
     int selectedIndex = 0;
     for (int i = 0; i < classes.size(); ++i) {
         const auto &c = classes[i];
         QString label = QString("%1 (%2)").arg(c.name).arg(c.year);
         classCombo->addItem(label, c.classId);
-        if (c.name == currentClass) selectedIndex = i;
+        if (c.name == currentClass) selectedIndex = i + 1;
     }
     classCombo->setCurrentIndex(selectedIndex);
-    formLayout->addRow(tr("Class:"), classCombo);
+    formLayout->addRow(tr("Class (optional):"), classCombo);
 
     QLineEdit *studentnameEdit = new QLineEdit(currentStudentName);
     formLayout->addRow(tr("Studentname:"), studentnameEdit);
@@ -899,10 +869,6 @@ void TupServerWindow::editStudent()
     if (dialog.exec() == QDialog::Accepted) {
         QString studentname = studentnameEdit->text().trimmed();
         QString name = nameEdit->text().trimmed();
-        if (classCombo->currentIndex() < 0) {
-            QMessageBox::warning(this, tr("Input Error"), tr("You must select a class."));
-            return;
-        }
         int classId = classCombo->currentData().toInt();
         QString password = passwordEdit->text();
         QString confirmPassword = confirmPasswordEdit->text();
@@ -1740,8 +1706,8 @@ void TupServerWindow::importUsersFromCsv()
     int passwordIdx = headers.indexOf("Password");
     int enabledIdx = headers.indexOf("Enabled");
     int creatorIdx = headers.indexOf("Creator");
-    if (nameIdx == -1 || classIdx == -1 || studentnameIdx == -1 || passwordIdx == -1 || enabledIdx == -1 || creatorIdx == -1) {
-        QMessageBox::warning(this, tr("Import Students"), tr("CSV header must include: Name, Class, Studentname, Password, Enabled, Creator"));
+    if (nameIdx == -1 || studentnameIdx == -1 || passwordIdx == -1 || enabledIdx == -1 || creatorIdx == -1) {
+        QMessageBox::warning(this, tr("Import Students"), tr("CSV header must include: Name, Studentname, Password, Enabled, Creator. Class is optional."));
         return;
     }
 
@@ -1753,7 +1719,10 @@ void TupServerWindow::importUsersFromCsv()
         if (fields.size() < headers.size()) continue;
         QVariantMap student;
         student["name"] = fields[nameIdx].trimmed();
-        student["class"] = fields[classIdx].trimmed();
+        if (classIdx >= 0)
+            student["class"] = fields[classIdx].trimmed();
+        else
+            student["class"] = QString();
         student["studentname"] = fields[studentnameIdx].trimmed();
         student["password"] = fields[passwordIdx].trimmed();
         student["enabled"] = fields[enabledIdx].trimmed();
@@ -1782,10 +1751,12 @@ void TupServerWindow::importUsersFromCsv()
             continue;
         }
         QString studentClass = student["class"].toString();
-        int classId = classNameToId.value(studentClass, -1);
-        if (classId == -1) {
-            appendLog(tr("Skipped student '%1': class '%2' not found").arg(studentname, studentClass), "WARN");
-            continue;
+        int classId = -1;
+        if (!studentClass.trimmed().isEmpty()) {
+            classId = classNameToId.value(studentClass, -1);
+            if (classId == -1) {
+                appendLog(tr("Student '%1': class '%2' not found, importing without class").arg(studentname, studentClass), "WARN");
+            }
         }
         QString name = student["name"].toString();
         QString password = student["password"].toString();

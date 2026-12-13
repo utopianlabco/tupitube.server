@@ -221,10 +221,6 @@
         <translation>Error al guardar el proyecto %1</translation>
     </message>
     <message>
-        <source>No valid Period found for today&apos;s date. Cannot create project.</source>
-        <translation>No se encontró un Período válido para la fecha de hoy. No se puede crear el proyecto.</translation>
-    </message>
-    <message>
         <source>Can&apos;t create project &quot;%1&quot;</source>
         <translation>No se puede crear el proyecto &quot;%1&quot;</translation>
     </message>
@@ -283,10 +279,6 @@
     <message>
         <source>Project &quot;%1&quot; has been closed</source>
         <translation>El proyecto &quot;%1&quot; ha sido cerrado</translation>
-    </message>
-    <message>
-        <source>No class assigned to this student. Cannot create project.</source>
-        <translation>No hay ninguna clase asignada a este estudiante. No se puede crear el proyecto.</translation>
     </message>
     <message>
         <source>Chat from %1: %2</source>
