@@ -189,11 +189,11 @@
         <translation>El estudiante &quot;%1&quot; ha iniciado sesión desde un cliente desconocido</translation>
     </message>
     <message>
-        <source>Invalid studentname or password</source>
+        <source>Invalid username or password</source>
         <translation>Nombre de estudiante o contraseña no válidos</translation>
     </message>
     <message>
-        <source>Invalid studentname or password -&gt; %1</source>
+        <source>Invalid username or password -&gt; %1</source>
         <translation>Nombre de estudiante o contraseña no válidos -&gt; %1</translation>
     </message>
     <message>
@@ -568,7 +568,7 @@ Conexiones: %2</translation>
         <translation>Editar estudiante: %1</translation>
     </message>
     <message>
-        <source>Studentname:</source>
+        <source>Username:</source>
         <translation>Nombre de usuario:</translation>
     </message>
     <message>
@@ -908,15 +908,15 @@ Esta acción no se puede deshacer.</translation>
         <translation>El archivo CSV está vacío.</translation>
     </message>
     <message>
-        <source>CSV header must include: Name, Class, Studentname, Password, Enabled, Creator</source>
-        <translation>El encabezado del CSV debe incluir: Name, Class, Studentname, Password, Enabled, Creator</translation>
+        <source>CSV header must include: Name, Class, Username, Password, Enabled, Creator</source>
+        <translation>El encabezado del CSV debe incluir: Name, Class, Username, Password, Enabled, Creator</translation>
     </message>
     <message>
         <source>No valid student records found in the file.</source>
         <translation>No se encontraron registros de estudiantes válidos en el archivo.</translation>
     </message>
     <message>
-        <source>Skipped student &apos;%1&apos;: studentname already exists</source>
+        <source>Skipped student &apos;%1&apos;: username already exists</source>
         <translation>Se omitió el estudiante &apos;%1&apos;: el nombre de usuario ya existe</translation>
     </message>
     <message>

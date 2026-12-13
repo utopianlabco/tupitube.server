@@ -812,7 +812,7 @@ void TupServerWindow::editStudent()
     formLayout->addRow(tr("Class (optional):"), classCombo);
 
     QLineEdit *studentnameEdit = new QLineEdit(currentStudentName);
-    formLayout->addRow(tr("Studentname:"), studentnameEdit);
+    formLayout->addRow(tr("Username:"), studentnameEdit);
 
     QLineEdit *passwordEdit = new QLineEdit();
     passwordEdit->setEchoMode(QLineEdit::Password);
