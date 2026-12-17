@@ -67,8 +67,10 @@ int main(int argc, char *argv[])
         QString uid = QString::fromLocal8Bit(::getenv("UID"));
 
         if (student.compare("root") == 0 || uid.compare("0") == 0) {
-            qDebug() << "[main.cpp] Fatal Error: For security reasons you can't run this service as root student.";
-            qDebug() << "[main.cpp] Please, try it as different student (UID != 0).";
+            #ifdef TUP_DEBUG
+                qDebug() << "[main.cpp] Fatal Error: For security reasons you can't run this service as root student.";
+                qDebug() << "[main.cpp] Please, try it as different student (UID != 0).";
+            #endif
             exit(0);
         }
     #endif
@@ -277,9 +279,13 @@ int main(int argc, char *argv[])
         FirstLaunchWizard wizard;
         wizard.setStyleSheet(lightStyle);
         int wizardResult = wizard.exec();
-        qDebug() << "[main.cpp] Wizard dialog closed. Result:" << (wizardResult == QDialog::Accepted ? "Accepted" : "Rejected");
+        #ifdef TUP_DEBUG
+            qDebug() << "[main.cpp] Wizard dialog closed. Result:" << (wizardResult == QDialog::Accepted ? "Accepted" : "Rejected");
+        #endif
         if (wizardResult != QDialog::Accepted) {
-            qDebug() << "[main.cpp] Wizard was canceled or not finished. Exiting app.";
+            #ifdef TUP_DEBUG
+                qDebug() << "[main.cpp] Wizard was canceled or not finished. Exiting app.";
+            #endif
             return 0;
         } else {
             #ifdef TUP_DEBUG
@@ -288,10 +294,12 @@ int main(int argc, char *argv[])
         }
 
         // Print wizard information to the console
-        qDebug() << "[main.cpp] Wizard Data:";
-        qDebug() << "  Student Username:" << wizard.field("studentUsername").toString();
-        qDebug() << "  Student Full Name:" << wizard.field("studentFullName").toString();
-        qDebug() << "  Student Is Creator:" << wizard.field("studentIsCreator").toBool();
+        #ifdef TUP_DEBUG
+            qDebug() << "[main.cpp] Wizard Data:";
+            qDebug() << "  Student Username:" << wizard.field("studentUsername").toString();
+            qDebug() << "  Student Full Name:" << wizard.field("studentFullName").toString();
+            qDebug() << "  Student Is Creator:" << wizard.field("studentIsCreator").toBool();
+        #endif
 
         // Save wizard information to the database
         QString studentUsername = wizard.field("studentUsername").toString();
@@ -303,10 +311,13 @@ int main(int argc, char *argv[])
         md5.addData(studentPassword.toUtf8());
         QString hashedPassword = md5.result().toHex();
 
-        // class_id is optional in the current schema; pass -1 to store NULL.
-        bool studentOk = m_dbHandler->addStudent(studentUsername, studentFullName, hashedPassword, true, studentIsCreator, -1);
-
-        qDebug() << "[main.cpp] addStudent result:" << studentOk;
+        #ifdef TUP_DEBUG
+            // class_id is optional in the current schema; pass -1 to store NULL.
+            bool studentOk = m_dbHandler->addStudent(studentUsername, studentFullName, hashedPassword, true, studentIsCreator, -1);
+            qDebug() << "[main.cpp] addStudent result:" << studentOk;
+        #else
+            m_dbHandler->addStudent(studentUsername, studentFullName, hashedPassword, true, studentIsCreator, -1);
+        #endif
     }
 
     #ifdef TUP_DEBUG
@@ -443,12 +454,13 @@ void cleanup(int s)
         #ifdef TUP_DEBUG
             qDebug() << "[main.cpp] System has crashed! Restarting...";
         #endif
+
         int pid = ::getpid();
         QString path = QString::fromLocal8Bit(::getenv("TUPITUBE_SERVER_HOME")) + "/bin/tupitube.server &";
         QByteArray ba = path.toUtf8();
-        int result = system(ba.data());
 
         #ifdef TUP_DEBUG
+            int result = system(ba.data());
             qDebug() << "[main.cpp] Result: " << result;
         #endif
 

@@ -12,7 +12,7 @@ override_dh_auto_clean:
 override_dh_auto_configure:
 	export RUBYLIB="$$(pwd):$${RUBYLIB}"; ruby configure.rb \
 		--prefix=/usr \
-		--with-tupitube=/usr/local/tupitube.desk \
+		--with-tupitube=/usr \
 		--with-data-path=/var/lib/tupitube-server \
 		--with-qt=/usr/lib/x86_64-linux-gnu \
 		--with-quazip=/usr/lib/x86_64-linux-gnu \
@@ -52,7 +52,7 @@ override_dh_auto_install:
 		[ -e "$$qm" ] && install -m0644 "$$qm" debian/tmp/usr/share/tupitube-server/translations/; \
 	done
 	install -m0644 sql/schema_sqlite.sql debian/tmp/usr/share/tupitube-server/sql/
-	install -m0755 debian/tupitube-server.launcher debian/tmp/usr/bin/tupitube-server
+	install -m0755 debian/tupitube-server.launcher debian/tmp/usr/bin/tupitube.server
 
 override_dh_shlibdeps:
 	dh_shlibdeps --dpkg-shlibdeps-params='-l$(CURDIR)/debian/tupitube-server/usr/lib/tupitube-server -l/usr/lib/tupitube -l/usr/lib/tupitube/plugins'

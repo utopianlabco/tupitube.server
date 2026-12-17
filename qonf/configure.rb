@@ -303,8 +303,13 @@ class Configure
         newfile += "export QUAZIP_LIB=\"" + quazip_lib_path + "\"\n"
         newfile += "export FFMPEG_LIB=\"" + ffmpeg_lib_path + "\"\n"
         newfile += "export TUPITUBE_HOME=\"" + tupitube_path + "\"\n"
-        newfile += "export TUPITUBE_LIB=\"$TUPITUBE_HOME/lib/tupitube\"\n"
-        newfile += "export TUPITUBE_PLUGIN=\"$TUPITUBE_HOME/lib/tupitube/plugins\"\n"
+        if tupitube_path == "/usr"
+            newfile += "export TUPITUBE_LIB=\"/usr/lib/tupitube\"\n"
+            newfile += "export TUPITUBE_PLUGIN=\"/usr/lib/tupitube/plugins\"\n"
+        else
+            newfile += "export TUPITUBE_LIB=\"$TUPITUBE_HOME/lib/tupitube\"\n"
+            newfile += "export TUPITUBE_PLUGIN=\"$TUPITUBE_HOME/lib/tupitube/plugins\"\n"
+        end
         newfile += "export SERVER_LIB=\"" + launcher_prefix + "/lib\"\n"
         newfile += "export LD_LIBRARY_PATH=\"$\{QT_LIB\}:$\{QUAZIP_LIB\}:$\{FFMPEG_LIB\}:$\{TUPITUBE_LIB\}:$\{TUPITUBE_PLUGIN\}:$\{SERVER_LIB\}:$LD_LIBRARY_PATH\"\n"
         newfile += "export QT_NO_GLIB=\"1\"\n"

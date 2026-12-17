@@ -88,10 +88,10 @@ void SocketBase::sendFile(const QString &path)
         QByteArray data = file.readAll();
         qint64 fileSize = file.size();
         int blockSize = 128;
-        int blockCounter = 0;
         int index = 0;
 
         #ifdef TUP_DEBUG
+            int blockCounter = 0;
             qDebug() << "[SocketBase::sendFile()] - Transmiting media file -> " << path;
             qDebug() << "[SocketBase::sendFile()] - media size: " << (int) fileSize;
         #endif
@@ -99,7 +99,9 @@ void SocketBase::sendFile(const QString &path)
         while (index < fileSize) {
             QByteArray segment = data.mid(index, blockSize);
             qint64 result = write(segment);
-            blockCounter++;
+            #ifdef TUP_DEBUG
+                blockCounter++;
+            #endif
             if (result == -1) {
                 qDebug() << "[SocketBase::sendFile()] - Fatal Error: Couldn't write to socket!";
             } else {

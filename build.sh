@@ -8,5 +8,5 @@ find . -iname .moc -type d -exec rm -rf {} \; 2>/dev/null || true
 find . -iname .obj -type d -exec rm -rf {} \; 2>/dev/null || true
 
 # Configure and build
-./configure --prefix=/usr/local/tupitube-server --with-tupitube-dir=/usr/local/tupitube.desk --with-debug
+./configure --prefix=/usr --with-tupitube=/usr --with-debug
 make -j4

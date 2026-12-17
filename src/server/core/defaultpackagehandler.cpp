@@ -51,6 +51,8 @@ void DefaultPackageHandler::handle(Connection *connection, const QString &root, 
     #ifdef TUP_DEBUG
         qDebug() << "[DefaultPackageHandler::handle()] - Package:";
         qWarning() << package;
+    #else
+        Q_UNUSED(package);
     #endif
 }
 

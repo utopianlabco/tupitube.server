@@ -54,9 +54,19 @@ begin
 
         tupidir = File.expand_path(tupitube_dir)
 
+        if tupidir == "/usr"
+            desk_include_dir = "/usr/include/tupitube"
+            desk_lib_dir = "/usr/lib/tupitube"
+            desk_plugins_dir = "#{desk_lib_dir}/plugins"
+        else
+            desk_include_dir = "#{tupidir}/include"
+            desk_lib_dir = "#{tupidir}/lib/tupitube"
+            desk_plugins_dir = "#{desk_lib_dir}/plugins"
+        end
+
         # Set PLUGINS_PATH in tests/tests.pro based on --with-tupitube
         tests_pro = File.join(File.dirname(__FILE__), "tests", "tests.pro")
-        plugins_path = File.join(tupidir, "lib", "tupitube", "plugins")
+        plugins_path = desk_plugins_dir
 
         if File.exist?(tests_pro)
             lines = File.readlines(tests_pro)
@@ -82,7 +92,7 @@ begin
     config.addModule("xml")
     config.addModule("network")
 
-    config.addLib("-L#{tupidir}/lib/tupitube -L#{tupidir}/lib/tupitube/plugins")
+    config.addLib("-L#{desk_lib_dir} -L#{desk_plugins_dir}")
     config.addLib("-ltupifwgui")
     config.addLib("-ltupifwcore")
     config.addLib("-ltupi")
@@ -90,12 +100,22 @@ begin
     config.addLib("-ltupibase")
     config.addLib("-ltupiffmpegplugin")
  
-    config.addIncludePath(tupidir + "/include/tupi")
-    config.addIncludePath(tupidir + "/include/tupistore")
-    config.addIncludePath(tupidir + "/include/tupibase")
-    config.addIncludePath(tupidir + "/include/tupicore")
-    config.addIncludePath(tupidir + "/include/tupigui")
-    config.addIncludePath(tupidir + "/include/tupiffmpeg")
+    if tupidir == "/usr"
+        config.addIncludePath(desk_include_dir + "/tupi")
+        config.addIncludePath(desk_include_dir + "/tupistore")
+        config.addIncludePath(desk_include_dir + "/tupibase")
+        config.addIncludePath(desk_include_dir + "/tupicore")
+        config.addIncludePath(desk_include_dir + "/tupigui")
+        config.addIncludePath(desk_include_dir + "/tupiffmpeg")
+        config.addIncludePath(desk_include_dir + "/tupinet")
+    else
+        config.addIncludePath(desk_include_dir + "/tupi")
+        config.addIncludePath(desk_include_dir + "/tupistore")
+        config.addIncludePath(desk_include_dir + "/tupibase")
+        config.addIncludePath(desk_include_dir + "/tupicore")
+        config.addIncludePath(desk_include_dir + "/tupigui")
+        config.addIncludePath(desk_include_dir + "/tupiffmpeg")
+    end
     config.addIncludePath("/usr/local/include/quazip")
 
     Info.info << "Debug support... "
