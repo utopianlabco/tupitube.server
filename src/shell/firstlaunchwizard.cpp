@@ -141,8 +141,8 @@ public:
 StudentPage::StudentPage(QWidget *parent) : QWizardPage(parent) {
     setTitle("Create Student");
     QFormLayout *layout = new QFormLayout;
-    studentUsernameEdit = new QLineEdit;
     studentFullNameEdit = new QLineEdit;
+    studentUsernameEdit = new QLineEdit;
     studentPasswordEdit = new QLineEdit;
     studentPasswordEdit->setEchoMode(QLineEdit::Password);
     studentConfirmPasswordEdit = new QLineEdit;
@@ -152,8 +152,8 @@ StudentPage::StudentPage(QWidget *parent) : QWizardPage(parent) {
     passwordMismatchLabel = new QLabel;
     passwordMismatchLabel->setStyleSheet("color: red");
     passwordMismatchLabel->setVisible(false);
-    layout->addRow("Username:", studentUsernameEdit);
     layout->addRow("Full Name:", studentFullNameEdit);
+    layout->addRow("Username:", studentUsernameEdit);
     layout->addRow("Password:", studentPasswordEdit);
     layout->addRow("Confirm Password:", studentConfirmPasswordEdit);
     layout->addRow(passwordMismatchLabel);

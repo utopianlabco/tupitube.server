@@ -1,0 +1,26 @@
+Source: tupitube-server
+Section: education
+Priority: optional
+Maintainer: TupiTube Team <info@tupitube.com>
+Build-Depends: debhelper-compat (= 13),
+               ruby,
+               qt5-qmake,
+               qtbase5-dev,
+               libqt5svg5-dev,
+               libquazip5-dev,
+               libavformat-dev,
+               libavcodec-dev,
+               libavutil-dev,
+               libswscale-dev
+Standards-Version: 4.7.2
+Homepage: https://www.tupitube.com
+
+Package: tupitube-server
+Architecture: any
+Depends: tupitube (>= 0.2.24),
+         ${shlibs:Depends},
+         ${misc:Depends}
+Description: Collaborative server for TupiTube Desk
+ TupiTube Server enables real-time collaborative animation projects in classroom
+ and workshop environments. It provides user, project, chat, and storage services
+ for TupiTube Desk clients.

@@ -1,3 +1,4 @@
+DEBIAN_OS = true
 TEMPLATE = app
 TARGET   = tests
 
@@ -27,8 +28,13 @@ INCLUDEPATH += \
     ../src/server/modules/projects \
     ../src/server/modules/students \
     ../src/server/modules/communications \
-    ../src/lib \
-    /usr/local/quazip/include/quazip
+    ../src/lib
+
+defined(DEBIAN_OS, var) {
+    INCLUDEPATH += /usr/include/quazip5
+} else {
+    INCLUDEPATH += /usr/local/quazip/include/quazip
+}
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Test sources — one file per domain
@@ -136,7 +142,11 @@ SOURCES += \
 # Libraries
 # ──────────────────────────────────────────────────────────────────────────────
 unix {
-    LIBS += -L/usr/local/quazip/lib -lquazip1-qt5
+    defined(DEBIAN_OS, var) {
+        LIBS += -L/usr/lib/x86_64-linux-gnu -lquazip5
+    } else {
+        LIBS += -L/usr/local/quazip/lib -lquazip1-qt5
+    }
     LIBS += -L/usr/local/ffmpeg/lib -lavformat -lavcodec -lavutil -lswscale
     LIBS += -L../src/server/modules/projects -lprojects
 }

@@ -2,6 +2,7 @@
 
 require './qonf/configure'
 require './qonf/info'
+require './qonf/detectdistro'
 
 def usage
     puts <<_EOH_
@@ -20,7 +21,19 @@ _EOH_
 end
 
 begin
+     # Handle help before full configuration parsing to avoid requiring other options.
+     if ARGV.include?("--help") or ARGV.include?("-h")
+         usage()
+     end
+
     conf = RQonf::Configure.new(ARGV)
+
+    linuxDistro = RQonf::DetectDistro.getLinuxDistroID
+    if linuxDistro == "debian"
+       conf.appendDebianFlag
+    else
+       conf.removeDebianFlag
+    end
 
     if conf.hasArgument?("help") or conf.hasArgument?("h")
        usage()

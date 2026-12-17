@@ -1,0 +1,8 @@
+#!/bin/bash
+
+export TUPITUBE_SERVER_HOME="/usr/share/tupitube-server"
+export TUPITUBE_DATA_PATH="/var/lib/tupitube-server"
+export TUPITUBE_HOME="/usr/lib/tupitube"
+export LD_LIBRARY_PATH="/usr/lib/tupitube-server:/usr/lib/tupitube:/usr/lib/tupitube/plugins:/usr/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH}"
+
+exec /usr/lib/tupitube-server/tupitube.server.bin "$@"

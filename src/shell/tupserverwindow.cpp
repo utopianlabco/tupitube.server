@@ -172,7 +172,7 @@ void TupServerWindow::showEvent(QShowEvent *event)
 TupServerWindow::~TupServerWindow()
 {
     if (m_serverRunning) {
-        m_server->close();
+        m_server->stopServer();
     }
     if (m_dbHandler) {
         delete m_dbHandler;
@@ -346,8 +346,8 @@ void TupServerWindow::saveConfigSettings()
 void TupServerWindow::toggleServer()
 {
     if (m_serverRunning) {
-        // Stop server
-        m_server->close();
+        // Stop accepting clients and deterministically close active connections.
+        m_server->stopServer();
         onServerStopped();
     } else {
         startServer();
@@ -607,7 +607,7 @@ void TupServerWindow::closeEvent(QCloseEvent *event)
     }
 
     if (m_serverRunning)
-        m_server->close();
+        m_server->stopServer();
 
     event->accept();
     qApp->quit();

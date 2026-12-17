@@ -115,44 +115,44 @@ void TupServerWindow::setupMenuBar()
     QMenu *serverMenu = menuBar()->addMenu(tr("&Server"));
 
     m_toggleServerAction = serverMenu->addAction(tr("&Start Server"));
-    m_toggleServerAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_R));
+    m_toggleServerAction->setShortcut(QKeySequence(static_cast<int>(Qt::ControlModifier) | static_cast<int>(Qt::Key_R)));
     connect(m_toggleServerAction, &QAction::triggered, this, &TupServerWindow::toggleServer);
 
     serverMenu->addSeparator();
 
     QAction *clearLogsAction = serverMenu->addAction(tr("&Clear Logs"));
-    clearLogsAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_L));
+    clearLogsAction->setShortcut(QKeySequence(static_cast<int>(Qt::ControlModifier) | static_cast<int>(Qt::Key_L)));
     connect(clearLogsAction, &QAction::triggered, this, &TupServerWindow::clearLogs);
 
     // View menu
     QMenu *viewMenu = menuBar()->addMenu(tr("&View"));
 
     QAction *statusTabAction = viewMenu->addAction(tr("&Status"));
-    statusTabAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_1));
+    statusTabAction->setShortcut(QKeySequence(static_cast<int>(Qt::ControlModifier) | static_cast<int>(Qt::Key_1)));
     connect(statusTabAction, &QAction::triggered, this, [this]() {
         m_tabWidget->setCurrentIndex(0);
     });
 
     QAction *studentsTabAction = viewMenu->addAction(tr("&Students"));
-    studentsTabAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_2));
+    studentsTabAction->setShortcut(QKeySequence(static_cast<int>(Qt::ControlModifier) | static_cast<int>(Qt::Key_2)));
     connect(studentsTabAction, &QAction::triggered, this, [this]() {
         m_tabWidget->setCurrentIndex(1);
     });
 
     QAction *projectsTabAction = viewMenu->addAction(tr("&Projects"));
-    projectsTabAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_3));
+    projectsTabAction->setShortcut(QKeySequence(static_cast<int>(Qt::ControlModifier) | static_cast<int>(Qt::Key_3)));
     connect(projectsTabAction, &QAction::triggered, this, [this]() {
         m_tabWidget->setCurrentIndex(2);
     });
 
     QAction *logsTabAction = viewMenu->addAction(tr("&Logs"));
-    logsTabAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_4));
+    logsTabAction->setShortcut(QKeySequence(static_cast<int>(Qt::ControlModifier) | static_cast<int>(Qt::Key_4)));
     connect(logsTabAction, &QAction::triggered, this, [this]() {
         m_tabWidget->setCurrentIndex(3);
     });
 
     QAction *settingsTabAction = viewMenu->addAction(tr("Se&ttings"));
-    settingsTabAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_5));
+    settingsTabAction->setShortcut(QKeySequence(static_cast<int>(Qt::ControlModifier) | static_cast<int>(Qt::Key_5)));
     connect(settingsTabAction, &QAction::triggered, this, [this]() {
         m_tabWidget->setCurrentIndex(4);
     });

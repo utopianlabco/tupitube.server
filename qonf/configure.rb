@@ -103,6 +103,63 @@ class Configure
         @options[arg].to_s
     end
     
+    def appendDebianFlag
+        filePaths = [
+            "src/server/modules/projects/projects.pro",
+            "src/shell/shell.pro",
+            "tests/tests.pro"
+        ]
+
+        newLine = "DEBIAN_OS = true\n"
+
+        filePaths.each do |filePath|
+            unless File.exist?(filePath)
+                puts "File not found, skipping: #{filePath}"
+                next
+            end
+
+            firstLine = File.open(filePath) { |f| f.readline rescue nil }
+
+            if firstLine.nil? || firstLine.strip != newLine.strip
+                originalMode = File.stat(filePath).mode
+                tempFilePath = "#{filePath}.tmp"
+                File.open(tempFilePath, "w") do |tempFile|
+                    tempFile.write(newLine)
+                    File.foreach(filePath) do |line|
+                        tempFile.write(line)
+                    end
+                end
+                File.chmod(originalMode, tempFilePath)
+                File.rename(tempFilePath, filePath)
+            end
+        end
+    end
+
+    def removeDebianFlag
+        filePaths = [
+            "src/server/modules/projects/projects.pro",
+            "src/shell/shell.pro",
+            "tests/tests.pro"
+        ]
+
+        debianLine = "DEBIAN_OS = true"
+
+        filePaths.each do |filePath|
+            next unless File.exist?(filePath)
+
+            lines = File.readlines(filePath)
+            if !lines.empty? && lines.first.strip == debianLine
+                originalMode = File.stat(filePath).mode
+                tempFilePath = "#{filePath}.tmp"
+                File.open(tempFilePath, "w") do |tempFile|
+                    tempFile.write(lines.drop(1).join)
+                end
+                File.chmod(originalMode, tempFilePath)
+                File.rename(tempFilePath, filePath)
+            end
+        end
+    end
+    
     def setTestDir(dir)
         @testsDir = dir
     end
@@ -160,12 +217,18 @@ class Configure
 
           arg = args[optc].strip
 
-          if arg =~ /^--([\w-]*)={0,1}([\W\w]*)/
+             if arg =~ /^--([\w-]*)={0,1}([\W\w]*)/
 
              opt = $1.strip
              val = $2.strip
              @options[opt] = val
              last_opt = opt
+
+             elsif arg =~ /^-([\w])$/
+
+                 opt = $1.strip
+                 @options[opt] = ""
+                 last_opt = opt
 
           else
 
@@ -240,8 +303,8 @@ class Configure
         newfile += "export QUAZIP_LIB=\"" + quazip_lib_path + "\"\n"
         newfile += "export FFMPEG_LIB=\"" + ffmpeg_lib_path + "\"\n"
         newfile += "export TUPITUBE_HOME=\"" + tupitube_path + "\"\n"
-        newfile += "export TUPITUBE_LIB=\"" + tupitube_path + "/lib/tupitube\"\n"
-        newfile += "export TUPITUBE_PLUGIN=\"" + tupitube_path + "/lib/tupitube/plugins\"\n"
+        newfile += "export TUPITUBE_LIB=\"$TUPITUBE_HOME/lib/tupitube\"\n"
+        newfile += "export TUPITUBE_PLUGIN=\"$TUPITUBE_HOME/lib/tupitube/plugins\"\n"
         newfile += "export SERVER_LIB=\"" + launcher_prefix + "/lib\"\n"
         newfile += "export LD_LIBRARY_PATH=\"$\{QT_LIB\}:$\{QUAZIP_LIB\}:$\{FFMPEG_LIB\}:$\{TUPITUBE_LIB\}:$\{TUPITUBE_PLUGIN\}:$\{SERVER_LIB\}:$LD_LIBRARY_PATH\"\n"
         newfile += "export QT_NO_GLIB=\"1\"\n"

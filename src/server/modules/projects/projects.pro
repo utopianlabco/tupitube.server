@@ -1,3 +1,4 @@
+DEBIAN_OS = true
 unix {
     INSTALLS += target
     target.path = /lib
@@ -24,8 +25,13 @@ SOURCES += netproject.cpp \
            commandresultregistry.cpp
 
 unix {
-    INCLUDEPATH += /usr/local/quazip/include/quazip
-    LIBS += -L/usr/local/quazip/lib -lquazip1-qt5
+    defined(DEBIAN_OS, var) {
+        INCLUDEPATH += /usr/include/quazip5
+        LIBS += -L/usr/lib/x86_64-linux-gnu -lquazip5
+    } else {
+        INCLUDEPATH += /usr/local/quazip/include/quazip
+        LIBS += -L/usr/local/quazip/lib -lquazip1-qt5
+    }
 }
 win32 {
     CONFIG -= dll

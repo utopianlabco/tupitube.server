@@ -1,0 +1,5 @@
+tupitube-server (1.0-1) unstable; urgency=medium
+
+  * Initial Debian packaging for TupiTube Server.
+
+ -- TupiTube Team <info@tupitube.com>  Mon, 14 Dec 2026 00:00:00 +0000

@@ -105,6 +105,11 @@ TcpServer::~TcpServer()
     Logger::reset();
 }
 
+void TcpServer::stopServer()
+{
+    shutdownConnections();
+}
+
 void TcpServer::shutdownConnections()
 {
 #ifdef TUP_DEBUG

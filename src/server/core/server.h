@@ -57,6 +57,7 @@ class TcpServer : public QTcpServer
 
         void sendToAll(const QDomDocument &pkg);
         bool openConnection(const QString &host, int port);
+        void stopServer();
 
         void sendToAdmins(const QString &str);
 
