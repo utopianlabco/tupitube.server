@@ -87,8 +87,12 @@ bool ProjectRenderer::loadExportPlugin(const QString &expectedPlugin,
                                        TupExportInterface **targetExporter)
 {
     if (!targetExporter) {
-        qCritical() << "[ProjectRenderer::loadExportPlugin()] - Invalid exporter target for"
-                    << pluginLabel;
+        #ifdef TUP_DEBUG
+            qCritical() << "[ProjectRenderer::loadExportPlugin()] - Invalid exporter target for"
+                        << pluginLabel;
+        #else
+            Q_UNUSED(pluginLabel)
+        #endif
         return false;
     }
 
@@ -101,8 +105,10 @@ bool ProjectRenderer::loadExportPlugin(const QString &expectedPlugin,
 
     QDir pluginDirectory = QDir(PLUGINS_DIR);
     if (!pluginDirectory.exists()) {
-        qCritical() << "[ProjectRenderer::loadExportPlugin()] - Plugin directory does not exist:"
-                    << PLUGINS_DIR;
+        #ifdef TUP_DEBUG
+            qCritical() << "[ProjectRenderer::loadExportPlugin()] - Plugin directory does not exist:"
+                        << PLUGINS_DIR;
+        #endif
         return false;
     }
 
@@ -122,23 +128,29 @@ bool ProjectRenderer::loadExportPlugin(const QString &expectedPlugin,
         QPluginLoader loader(pluginPath);
         QObject *instance = loader.instance();
         if (!instance) {
-            qCritical() << "[ProjectRenderer::loadExportPlugin()] - Could not load"
-                        << pluginLabel << "plugin:" << pluginPath
-                        << "error:" << loader.errorString();
+            #ifdef TUP_DEBUG
+                qCritical() << "[ProjectRenderer::loadExportPlugin()] - Could not load"
+                            << pluginLabel << "plugin:" << pluginPath
+                            << "error:" << loader.errorString();
+            #endif
             return false;
         }
 
         TupExportPluginObject *plugin = qobject_cast<TupExportPluginObject *>(instance);
         if (!plugin) {
-            qCritical() << "[ProjectRenderer::loadExportPlugin()] -" << pluginLabel
-                        << "plugin has invalid type:" << pluginPath;
+            #ifdef TUP_DEBUG
+                qCritical() << "[ProjectRenderer::loadExportPlugin()] -" << pluginLabel
+                            << "plugin has invalid type:" << pluginPath;
+            #endif
             return false;
         }
 
         TupExportInterface *exporter = qobject_cast<TupExportInterface *>(plugin);
         if (!exporter) {
-            qCritical() << "[ProjectRenderer::loadExportPlugin()] -" << pluginLabel
-                        << "plugin does not implement TupExportInterface:" << pluginPath;
+            #ifdef TUP_DEBUG
+                qCritical() << "[ProjectRenderer::loadExportPlugin()] -" << pluginLabel
+                            << "plugin does not implement TupExportInterface:" << pluginPath;
+            #endif
             return false;
         }
 
@@ -147,23 +159,27 @@ bool ProjectRenderer::loadExportPlugin(const QString &expectedPlugin,
             // Forward it without coupling the server to the plugin implementation.
             if (!connect(instance, SIGNAL(progressChanged(int)),
                          this, SIGNAL(renderProgressChanged(int)))) {
-                qWarning() << "[ProjectRenderer::loadExportPlugin()] - Video progress signal unavailable";
+                #ifdef TUP_DEBUG
+                    qWarning() << "[ProjectRenderer::loadExportPlugin()] - Video progress signal unavailable";
+                #endif
             }
         }
         *targetExporter = exporter;
 
         #ifdef TUP_DEBUG
-                qDebug() << "[ProjectRenderer::loadExportPlugin()] -" << pluginLabel
-                         << "plugin loaded:" << pluginPath;
+            qDebug() << "[ProjectRenderer::loadExportPlugin()] -" << pluginLabel
+                     << "plugin loaded:" << pluginPath;
         #endif
         return true;
     }
 
     if (!found) {
-        qCritical() << "[ProjectRenderer::loadExportPlugin()] - Fatal Error:" << pluginLabel
-                    << "plugin was not found. Expected:" << expectedPlugin
-                    << "directory:" << PLUGINS_DIR
-                    << "available files:" << pluginDirectory.entryList(QDir::Files);
+        #ifdef TUP_DEBUG
+            qCritical() << "[ProjectRenderer::loadExportPlugin()] - Fatal Error:" << pluginLabel
+                        << "plugin was not found. Expected:" << expectedPlugin
+                        << "directory:" << PLUGINS_DIR
+                        << "available files:" << pluginDirectory.entryList(QDir::Files);
+        #endif
     }
 
     return false;
@@ -189,8 +205,10 @@ double ProjectRenderer::calculateDuration(TupProject *project, QList<TupScene *>
         if (fps > 0) {
             timer += static_cast<double>(frames) / static_cast<double>(fps);
         } else if (frames > 0) {
-            qWarning() << "[ProjectRenderer::calculateDuration()] - Invalid FPS in scene:"
-                       << i << "fps:" << fps;
+            #ifdef TUP_DEBUG
+                qWarning() << "[ProjectRenderer::calculateDuration()] - Invalid FPS in scene:"
+                           << i << "fps:" << fps;
+            #endif
         }
 
         outSceneList.append(scene);
@@ -243,7 +261,9 @@ bool ProjectRenderer::renderImage(TupProject *project,
     if (!m_imageExporter) {
         errorMessage = tr("Image export plugin is missing or could not be loaded. "
                           "The installation may be incomplete or corrupted.");
-        qCritical() << "[ProjectRenderer::renderImage()] -" << errorMessage;
+        #ifdef TUP_DEBUG
+            qCritical() << "[ProjectRenderer::renderImage()] -" << errorMessage;
+        #endif
         return false;
     }
 
@@ -256,8 +276,10 @@ bool ProjectRenderer::renderImage(TupProject *project,
                                            true);
     if (!ok) {
         errorMessage = tr("Image export plugin failed.");
-        qWarning() << "[ProjectRenderer::renderImage()] -" << errorMessage
-                   << "Path:" << imagePath;
+        #ifdef TUP_DEBUG
+            qWarning() << "[ProjectRenderer::renderImage()] -" << errorMessage
+                       << "Path:" << imagePath;
+        #endif
         return false;
     }
 
@@ -274,9 +296,9 @@ bool ProjectRenderer::resizeVideo(const QString &code, const QString &input, con
 
     qint64 inputSize = QFile(input).size();
     if (inputSize < 4 * 1024) {
-#ifdef TUP_DEBUG
-        qDebug() << "[ProjectRenderer::resizeVideo()] - File too small to resize:" << input;
-#endif
+        #ifdef TUP_DEBUG
+            qDebug() << "[ProjectRenderer::resizeVideo()] - File too small to resize:" << input;
+        #endif
         return true; // not an error; just skip resizing
     }
 
@@ -301,14 +323,18 @@ bool ProjectRenderer::resizeVideo(const QString &code, const QString &input, con
     process.waitForFinished(-1);
 
     if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
-        qWarning() << "[ProjectRenderer::resizeVideo()] - ffmpeg resize failed:" << process.readAll();
+        #ifdef TUP_DEBUG
+            qWarning() << "[ProjectRenderer::resizeVideo()] - ffmpeg resize failed:" << process.readAll();
+        #endif
         QFile::remove(tempFile);
         return false;
     }
 
     QFile::remove(input);
     if (!QFile::rename(tempFile, input)) {
-        qWarning() << "[ProjectRenderer::resizeVideo()] - Could not rename resized file to:" << input;
+        #ifdef TUP_DEBUG
+            qWarning() << "[ProjectRenderer::resizeVideo()] - Could not rename resized file to:" << input;
+        #endif
         return false;
     }
 
@@ -341,7 +367,9 @@ ProjectRenderer::RenderResult ProjectRenderer::renderProject(int projectId)
     RenderResult result;
 
     if (!validateProjectIntegrity(projectId, &result.errorMessage)) {
-        qWarning() << "[ProjectRenderer::renderProject()] -" << result.errorMessage;
+        #ifdef TUP_DEBUG
+            qWarning() << "[ProjectRenderer::renderProject()] -" << result.errorMessage;
+        #endif
         return result;
     }
 
@@ -349,7 +377,9 @@ ProjectRenderer::RenderResult ProjectRenderer::renderProject(int projectId)
     DatabaseHandler::RenderProjectInfo info = m_dbHandler->getProjectRenderInfo(projectId);
     if (!info.found) {
         result.errorMessage = tr("Project %1 not found in database.").arg(projectId);
-        qWarning() << "[ProjectRenderer::renderProject()] -" << result.errorMessage;
+        #ifdef TUP_DEBUG
+            qWarning() << "[ProjectRenderer::renderProject()] -" << result.errorMessage;
+        #endif
         return result;
     }
 
@@ -376,7 +406,9 @@ ProjectRenderer::RenderResult ProjectRenderer::renderProject(int projectId)
     if (!QFile::exists(tupPath)) {
         result.errorMessage = tr("Project file not found for '%1'. Expected path: %2")
                                   .arg(filename, tupPath);
-        qWarning() << "[ProjectRenderer::renderProject()] -" << result.errorMessage;
+        #ifdef TUP_DEBUG
+            qWarning() << "[ProjectRenderer::renderProject()] -" << result.errorMessage;
+        #endif
         return result;
     }
 
@@ -394,7 +426,9 @@ ProjectRenderer::RenderResult ProjectRenderer::renderProject(int projectId)
 
     if (!loaded || project->scenesCount() == 0) {
         result.errorMessage = tr("Failed to load project '%1' or project has no scenes.").arg(filename);
-        qWarning() << "[ProjectRenderer::renderProject()] -" << result.errorMessage;
+        #ifdef TUP_DEBUG
+            qWarning() << "[ProjectRenderer::renderProject()] -" << result.errorMessage;
+        #endif
         delete project;
         return result;
     }
@@ -405,7 +439,9 @@ ProjectRenderer::RenderResult ProjectRenderer::renderProject(int projectId)
 
     if (sceneList.isEmpty()) {
         result.errorMessage = tr("Project '%1' has no renderable scenes.").arg(filename);
-        qWarning() << "[ProjectRenderer::renderProject()] -" << result.errorMessage;
+        #ifdef TUP_DEBUG
+            qWarning() << "[ProjectRenderer::renderProject()] -" << result.errorMessage;
+        #endif
         delete project;
         return result;
     }
@@ -423,7 +459,9 @@ ProjectRenderer::RenderResult ProjectRenderer::renderProject(int projectId)
     if (!dir.exists(outDir)) {
         if (!dir.mkpath(outDir)) {
             result.errorMessage = tr("Cannot create render output directory: %1").arg(outDir);
-            qWarning() << "[ProjectRenderer::renderProject()] -" << result.errorMessage;
+            #ifdef TUP_DEBUG
+                qWarning() << "[ProjectRenderer::renderProject()] -" << result.errorMessage;
+            #endif
             delete project;
             return result;
         }
@@ -444,7 +482,9 @@ ProjectRenderer::RenderResult ProjectRenderer::renderProject(int projectId)
         if (!renderImage(project, sceneList.first(), imagePath, 0, dimension, imageError)) {
             result.errorMessage = tr("Image export failed for project '%1'. %2")
                                       .arg(filename, imageError);
-            qWarning() << "[ProjectRenderer::renderProject()] -" << result.errorMessage;
+            #ifdef TUP_DEBUG
+                qWarning() << "[ProjectRenderer::renderProject()] -" << result.errorMessage;
+            #endif
             delete project;
             return result;
         }
@@ -467,7 +507,9 @@ ProjectRenderer::RenderResult ProjectRenderer::renderProject(int projectId)
     if (timer <= 0) {
         result.errorMessage = tr("Project '%1' has a duration of zero. "
                                  "Make sure your scenes have frames and a valid FPS value.").arg(filename);
-        qWarning() << "[ProjectRenderer::renderProject()] -" << result.errorMessage;
+        #ifdef TUP_DEBUG
+            qWarning() << "[ProjectRenderer::renderProject()] -" << result.errorMessage;
+        #endif
         delete project;
         return result;
     }
@@ -486,7 +528,9 @@ ProjectRenderer::RenderResult ProjectRenderer::renderProject(int projectId)
     if (!m_videoExporter) {
         result.errorMessage = tr("Video export plugin is missing or could not be loaded. "
                                  "The installation may be incomplete or corrupted.");
-        qCritical() << "[ProjectRenderer::renderProject()] -" << result.errorMessage;
+        #ifdef TUP_DEBUG
+            qCritical() << "[ProjectRenderer::renderProject()] -" << result.errorMessage;
+        #endif
         delete project;
         return result;
     }
@@ -508,7 +552,9 @@ ProjectRenderer::RenderResult ProjectRenderer::renderProject(int projectId)
                                                  fps, project, true);
     if (!isOk) {
         result.errorMessage = tr("Video export failed for project '%1'.").arg(filename);
-        qWarning() << "[ProjectRenderer::renderProject()] -" << result.errorMessage;
+        #ifdef TUP_DEBUG
+            qWarning() << "[ProjectRenderer::renderProject()] -" << result.errorMessage;
+        #endif
         delete project;
         return result;
     }
