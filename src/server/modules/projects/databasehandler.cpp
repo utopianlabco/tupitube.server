@@ -116,14 +116,18 @@ void DatabaseHandler::initDataBase()
     if (driver == "QSQLITE") {
         QSqlQuery pragmaQuery(db);
         if (!pragmaQuery.exec("PRAGMA foreign_keys = ON")) {
-            qCritical() << "[DatabaseHandler::initDataBase()] - Cannot enable SQLite foreign keys:"
-                        << pragmaQuery.lastError().text();
+            #ifdef TUP_DEBUG
+                qCritical() << "[DatabaseHandler::initDataBase()] - Cannot enable SQLite foreign keys:"
+                            << pragmaQuery.lastError().text();
+            #endif
             exit(1);
         }
 
         if (!pragmaQuery.exec("PRAGMA foreign_keys") || !pragmaQuery.next()
             || pragmaQuery.value(0).toInt() != 1) {
-            qCritical() << "[DatabaseHandler::initDataBase()] - SQLite foreign key enforcement is disabled";
+            #ifdef TUP_DEBUG
+                qCritical() << "[DatabaseHandler::initDataBase()] - SQLite foreign key enforcement is disabled";
+            #endif
             exit(1);
         }
 
@@ -141,7 +145,9 @@ void DatabaseHandler::initDataBase()
             }
         }
         if (!foundRestrict) {
-            qWarning() << "[DatabaseHandler::initDataBase()] - WARNING: Foreign key constraint on tupitube_project.student_id is not ON DELETE RESTRICT. Project ownership integrity is NOT enforced!";
+            #ifdef TUP_DEBUG
+                qWarning() << "[DatabaseHandler::initDataBase()] - WARNING: Foreign key constraint on tupitube_project.student_id is not ON DELETE RESTRICT. Project ownership integrity is NOT enforced!";
+            #endif
         }
     }
 
@@ -165,7 +171,9 @@ void DatabaseHandler::initDataBase()
                 }
             }
             if (!foundRestrict) {
-                qWarning() << "[DatabaseHandler::initDataBase()] - WARNING: Foreign key constraint on tupitube_project.student_id is not ON DELETE RESTRICT. Project ownership integrity is NOT enforced!";
+                #ifdef TUP_DEBUG
+                    qWarning() << "[DatabaseHandler::initDataBase()] - WARNING: Foreign key constraint on tupitube_project.student_id is not ON DELETE RESTRICT. Project ownership integrity is NOT enforced!";
+                #endif
             }
         }
     }
@@ -261,13 +269,17 @@ void DatabaseHandler::createDatabaseSchema()
         if (!migrationQuery.exec(
                 "ALTER TABLE tupitube_project "
                 "ADD COLUMN saved_revision INTEGER NOT NULL DEFAULT 0")) {
-            qCritical() << "[DatabaseHandler::createDatabaseSchema()] - Cannot add saved_revision:"
-                        << migrationQuery.lastError().text();
+            #ifdef TUP_DEBUG
+                qCritical() << "[DatabaseHandler::createDatabaseSchema()] - Cannot add saved_revision:"
+                            << migrationQuery.lastError().text();
+            #endif
         } else if (!migrationQuery.exec(
                        "UPDATE tupitube_project "
                        "SET saved_revision = current_revision")) {
-            qCritical() << "[DatabaseHandler::createDatabaseSchema()] - Cannot initialize saved_revision:"
-                        << migrationQuery.lastError().text();
+            #ifdef TUP_DEBUG
+                qCritical() << "[DatabaseHandler::createDatabaseSchema()] - Cannot initialize saved_revision:"
+                            << migrationQuery.lastError().text();
+            #endif
         }
     }
 
@@ -762,7 +774,7 @@ bool DatabaseHandler::slugExists(const QString &slug, const QString &owner)
     query.clear();
 
     #ifdef TUP_DEBUG
-           qWarning() << "[DatabaseHandler::slugExists()] - SQL: " << sql;
+        qWarning() << "[DatabaseHandler::slugExists()] - SQL: " << sql;
     #endif
 
     if (count == 0)
@@ -782,7 +794,7 @@ QString DatabaseHandler::storyboardID(const QString &uid, const QString &directo
     query.clear();
 
     #ifdef TUP_DEBUG
-           qWarning() << "[DatabaseHandler::storyboardID()] - SQL: " << sql;
+        qWarning() << "[DatabaseHandler::storyboardID()] - SQL: " << sql;
     #endif
 
     return id;
@@ -841,7 +853,7 @@ QList< DatabaseHandler::ProjectInfo> DatabaseHandler::partnerProjects(int studen
     query.clear();
 
     #ifdef TUP_DEBUG
-           qWarning() << "[DatabaseHandler::partnerProjects()] - SQL: " << sql;
+        qWarning() << "[DatabaseHandler::partnerProjects()] - SQL: " << sql;
     #endif
 
     for (int i=0; i < projects.size(); i++) {
@@ -865,7 +877,7 @@ QList< DatabaseHandler::ProjectInfo> DatabaseHandler::partnerProjects(int studen
          query.clear();
 
          #ifdef TUP_DEBUG
-                  qWarning() << "[DatabaseHandler::partnerProjects()] - SQL: " << sql;
+             qWarning() << "[DatabaseHandler::partnerProjects()] - SQL: " << sql;
          #endif
     }
 
@@ -880,7 +892,7 @@ bool DatabaseHandler::accessIsConfirmed(const QString &projectID, int studentID)
     QSqlQuery query(sql);
 
     #ifdef TUP_DEBUG
-           qWarning() << "[DatabaseHandler::accessIsConfirmed()] - SQL: " << sql;
+        qWarning() << "[DatabaseHandler::accessIsConfirmed()] - SQL: " << sql;
     #endif
 
     if (query.first()) {
@@ -896,7 +908,7 @@ bool DatabaseHandler::accessIsConfirmed(const QString &projectID, int studentID)
         int count = query.value(0).toInt();
         query.clear();
         #ifdef TUP_DEBUG
-               qWarning() << "[DatabaseHandler::accessIsConfirmed()] - SQL: " << sql;
+            qWarning() << "[DatabaseHandler::accessIsConfirmed()] - SQL: " << sql;
         #endif
         if (count == 1)
             return true;
@@ -916,7 +928,7 @@ QString DatabaseHandler::studentLogin(const QString &owner) const
     query.clear();
 
     #ifdef TUP_DEBUG
-           qWarning() << "[DatabaseHandler::studentLogin()] - SQL: " << sql;
+        qWarning() << "[DatabaseHandler::studentLogin()] - SQL: " << sql;
     #endif
 
     return login;
@@ -933,7 +945,7 @@ QString DatabaseHandler::studentID(const QString &login) const
     query.clear();
 
     #ifdef TUP_DEBUG
-           qWarning() << "[DatabaseHandler::studentID()] - SQL: " << sql;
+        qWarning() << "[DatabaseHandler::studentID()] - SQL: " << sql;
     #endif
 
     return id;
@@ -953,7 +965,7 @@ QString DatabaseHandler::exists(const QString &filename, const QString &ownerID)
     query.clear();
 
     #ifdef TUP_DEBUG
-           qWarning() << "[DatabaseHandler::exists()] - SQL: " << sql;
+        qWarning() << "[DatabaseHandler::exists()] - SQL: " << sql;
     #endif
 
     if (id.length() > 0)
@@ -971,7 +983,7 @@ int DatabaseHandler::count(const QString &sql)
     query.clear();
 
     #ifdef TUP_DEBUG
-           qWarning() << "[DatabaseHandler::count()] - SQL: " << sql;
+        qWarning() << "[DatabaseHandler::count()] - SQL: " << sql;
     #endif
 
     return total;
@@ -990,7 +1002,7 @@ bool DatabaseHandler::addLog(const QString &type, const QString &filename, const
     sql += "datetime('now'))";
 
     #ifdef TUP_DEBUG
-           qWarning() << "[DatabaseHandler::addLog()] - SQL: " << sql;
+        qWarning() << "[DatabaseHandler::addLog()] - SQL: " << sql;
     #endif
 
     bool isOk = query.exec(sql);
@@ -1034,6 +1046,7 @@ bool DatabaseHandler::addStudent(const QString &studentname, const QString &name
         query.addBindValue(classId);
     else
         query.addBindValue(QVariant(QVariant::Int));
+
     return query.exec();
 }
 
@@ -1064,6 +1077,7 @@ bool DatabaseHandler::updateStudent(int studentId, const QString &studentname, c
             query.addBindValue(QVariant(QVariant::Int));
         query.addBindValue(studentId);
     }
+
     return query.exec();
 }
 
@@ -1076,11 +1090,16 @@ bool DatabaseHandler::removeStudent(int studentId)
     if (!isOk) {
         QSqlError err = query.lastError();
         if (err.type() == QSqlError::StatementError && err.nativeErrorCode() == "19") {
-            qWarning() << "[DatabaseHandler::removeStudent()] - Cannot delete student: owns projects or is referenced.";
+            #ifdef TUP_DEBUG
+                qWarning() << "[DatabaseHandler::removeStudent()] - Cannot delete student: owns projects or is referenced.";
+            #endif
         } else {
-            qWarning() << "[DatabaseHandler::removeStudent()] - Error:" << err.text();
+            #ifdef TUP_DEBUG
+                qWarning() << "[DatabaseHandler::removeStudent()] - Error:" << err.text();
+            #endif
         }
     }
+
     return isOk;
 }
 
@@ -1091,6 +1110,7 @@ int DatabaseHandler::getClassIdByName(const QString &name) const
     query.addBindValue(name);
     if (query.exec() && query.next())
         return query.value(0).toInt();
+
     return -1;
 }
 
@@ -1151,6 +1171,7 @@ QList<DatabaseHandler::ProjectRecord> DatabaseHandler::getAllProjects() const
     #ifdef TUP_DEBUG
         qWarning() << "[DatabaseHandler::getAllProjects()] - Found" << projects.size() << "projects";
     #endif
+
     return projects;
 }
 
@@ -1380,12 +1401,14 @@ bool DatabaseHandler::createEmptyProject(const QString &title, const QString &de
 
     return true;
 }
+
 QString DatabaseHandler::getProjectFilename(int projectId) const
 {
     QSqlQuery query;
     query.exec("SELECT filename FROM tupitube_project WHERE project_id = " + QString::number(projectId));
     if (query.next())
         return query.value(0).toString();
+
     return QString();
 }
 
@@ -1395,6 +1418,7 @@ int DatabaseHandler::getProjectOwnerId(int projectId) const
     query.exec("SELECT student_id FROM tupitube_project WHERE project_id = " + QString::number(projectId));
     if (query.next())
         return query.value(0).toInt();
+
     return -1;
 }
 
@@ -1410,6 +1434,7 @@ QString DatabaseHandler::getOwnerStudentname(int projectId) const
     QSqlQuery query(sql);
     if (query.next())
         return query.value(0).toString();
+
     return QString();
 }
 
@@ -1569,6 +1594,7 @@ QList<DatabaseHandler::ClassInfo> DatabaseHandler::getAllClasses() const {
         c.description = query.value(3).toString();
         list.append(c);
     }
+
     return list;
 }
 
@@ -1578,6 +1604,7 @@ bool DatabaseHandler::addClass(const QString &name, int year, const QString &des
     query.addBindValue(name);
     query.addBindValue(year);
     query.addBindValue(description);
+
     return query.exec();
 }
 
@@ -1588,6 +1615,7 @@ bool DatabaseHandler::updateClass(int classId, const QString &name, int year, co
     query.addBindValue(year);
     query.addBindValue(description);
     query.addBindValue(classId);
+
     return query.exec();
 }
 
@@ -1595,6 +1623,7 @@ bool DatabaseHandler::removeClass(int classId) {
     QSqlQuery query;
     query.prepare("DELETE FROM tupitube_class WHERE class_id=?");
     query.addBindValue(classId);
+
     return query.exec();
 }
 
@@ -1604,6 +1633,7 @@ bool DatabaseHandler::classHasStudents(int classId) const {
     query.addBindValue(classId);
     if (query.exec() && query.next())
         return query.value(0).toInt() > 0;
+
     return false;
 }
 
@@ -1613,6 +1643,7 @@ bool DatabaseHandler::classHasProjects(int classId) const {
     query.addBindValue(classId);
     if (query.exec() && query.next())
         return query.value(0).toInt() > 0;
+
     return false;
 }
 
@@ -1622,6 +1653,7 @@ int DatabaseHandler::getStudentCountForClass(int classId) const {
     query.addBindValue(classId);
     if (query.exec() && query.next())
         return query.value(0).toInt();
+
     return 0;
 }
 
@@ -1637,6 +1669,7 @@ QList<DatabaseHandler::PeriodInfo> DatabaseHandler::getAllPeriods() const {
         p.endDate = query.value(4).toString();
         list.append(p);
     }
+
     return list;
 }
 
@@ -1647,6 +1680,7 @@ bool DatabaseHandler::addPeriod(const QString &name, int year, const QString &st
     query.addBindValue(year);
     query.addBindValue(startDate);
     query.addBindValue(endDate);
+
     return query.exec();
 }
 
@@ -1658,6 +1692,7 @@ bool DatabaseHandler::updatePeriod(int periodId, const QString &name, int year, 
     query.addBindValue(startDate);
     query.addBindValue(endDate);
     query.addBindValue(periodId);
+
     return query.exec();
 }
 
@@ -1665,6 +1700,7 @@ bool DatabaseHandler::removePeriod(int periodId) {
     QSqlQuery query;
     query.prepare("DELETE FROM tupitube_period WHERE period_id=?");
     query.addBindValue(periodId);
+
     return query.exec();
 }
 
@@ -1674,6 +1710,7 @@ bool DatabaseHandler::periodHasProjects(int periodId) const {
     query.addBindValue(periodId);
     if (query.exec() && query.next())
         return query.value(0).toInt() > 0;
+
     return false;
 }
 
@@ -1699,6 +1736,7 @@ DatabaseHandler::RenderProjectInfo DatabaseHandler::getProjectRenderInfo(int pro
     info.studentId = query.value(0).toInt();
     info.filename = query.value(1).toString();
     info.title = query.value(2).toString();
+
     return info;
 }
 
@@ -1712,6 +1750,7 @@ bool DatabaseHandler::updateProjectLastRendered(int projectId)
         if (!ok)
             qWarning() << "[DatabaseHandler::updateProjectLastRendered()] - Error:" << query.lastError().text();
     #endif
+
     return ok;
 }
 
@@ -1725,6 +1764,7 @@ bool DatabaseHandler::touchProjectUpdatedAt(const QString &filename)
         if (!ok)
             qWarning() << "[DatabaseHandler::touchProjectUpdatedAt()] - Error:" << query.lastError().text();
     #endif
+
     return ok;
 }
 
@@ -1739,6 +1779,7 @@ bool DatabaseHandler::renameProjectTitle(int projectId, const QString &newTitle)
         if (!ok)
             qWarning() << "[DatabaseHandler::renameProjectTitle()] - Error:" << query.lastError().text();
     #endif
+
     return ok;
 }
 
@@ -1875,6 +1916,7 @@ DatabaseHandler::GradeInfo DatabaseHandler::getGrade(int projectId, int studentI
     info.grade = query.value(1).toString();
     info.comments = query.value(2).toString();
     info.updatedAt = query.value(3).toString();
+
     return info;
 }
 
@@ -1905,6 +1947,7 @@ DatabaseHandler::ProjectRevisionInfo DatabaseHandler::getProjectRevisionInfo(int
     info.savedRevision = query.value(2).toLongLong();
     info.snapshotChecksum = query.value(3).toString();
     info.snapshotUpdatedAt = query.value(4).toString();
+
     return info;
 }
 
@@ -1915,7 +1958,9 @@ bool DatabaseHandler::markProjectSaved(int projectId, qint64 *savedRevision)
 
     QSqlDatabase connection = resolveDatabaseConnection(db);
     if (!connection.isValid() || !connection.isOpen()) {
-        qWarning() << "[DatabaseHandler::markProjectSaved()] - No open database connection";
+        #ifdef TUP_DEBUG
+            qWarning() << "[DatabaseHandler::markProjectSaved()] - No open database connection";
+        #endif
         return false;
     }
 
@@ -1929,21 +1974,27 @@ bool DatabaseHandler::markProjectSaved(int projectId, qint64 *savedRevision)
         if (!migrationQuery.exec(
                 "ALTER TABLE tupitube_project "
                 "ADD COLUMN saved_revision INTEGER NOT NULL DEFAULT 0")) {
-            qWarning() << "[DatabaseHandler::markProjectSaved()] - Cannot add saved_revision:"
-                       << migrationQuery.lastError().text();
+            #ifdef TUP_DEBUG
+                qWarning() << "[DatabaseHandler::markProjectSaved()] - Cannot add saved_revision:"
+                           << migrationQuery.lastError().text();
+            #endif
             return false;
         }
         if (!migrationQuery.exec(
                 "UPDATE tupitube_project SET saved_revision = current_revision")) {
-            qWarning() << "[DatabaseHandler::markProjectSaved()] - Cannot initialize saved_revision:"
-                       << migrationQuery.lastError().text();
+            #ifdef TUP_DEBUG
+                qWarning() << "[DatabaseHandler::markProjectSaved()] - Cannot initialize saved_revision:"
+                           << migrationQuery.lastError().text();
+            #endif
             return false;
         }
     }
 
     if (!connection.transaction()) {
-        qWarning() << "[DatabaseHandler::markProjectSaved()] - Cannot start transaction:"
-                   << connection.lastError().text();
+        #ifdef TUP_DEBUG
+            qWarning() << "[DatabaseHandler::markProjectSaved()] - Cannot start transaction:"
+                       << connection.lastError().text();
+        #endif
         return false;
     }
 
@@ -1954,16 +2005,20 @@ bool DatabaseHandler::markProjectSaved(int projectId, qint64 *savedRevision)
     updateQuery.addBindValue(projectId);
 
     if (!updateQuery.exec()) {
-        qWarning() << "[DatabaseHandler::markProjectSaved()] - Update failed:"
-                   << updateQuery.lastError().text();
+        #ifdef TUP_DEBUG
+            qWarning() << "[DatabaseHandler::markProjectSaved()] - Update failed:"
+                       << updateQuery.lastError().text();
+        #endif
         updateQuery.finish();
         connection.rollback();
         return false;
     }
 
     if (updateQuery.numRowsAffected() != 1) {
-        qWarning() << "[DatabaseHandler::markProjectSaved()] - Unexpected affected row count:"
-                   << updateQuery.numRowsAffected() << "projectId:" << projectId;
+        #ifdef TUP_DEBUG
+            qWarning() << "[DatabaseHandler::markProjectSaved()] - Unexpected affected row count:"
+                       << updateQuery.numRowsAffected() << "projectId:" << projectId;
+        #endif
         updateQuery.finish();
         connection.rollback();
         return false;
@@ -1974,8 +2029,10 @@ bool DatabaseHandler::markProjectSaved(int projectId, qint64 *savedRevision)
     readQuery.prepare("SELECT saved_revision FROM tupitube_project WHERE project_id = ?");
     readQuery.addBindValue(projectId);
     if (!readQuery.exec() || !readQuery.next()) {
-        qWarning() << "[DatabaseHandler::markProjectSaved()] - Readback failed:"
-                   << readQuery.lastError().text();
+        #ifdef TUP_DEBUG
+            qWarning() << "[DatabaseHandler::markProjectSaved()] - Readback failed:"
+                       << readQuery.lastError().text();
+        #endif
         readQuery.finish();
         connection.rollback();
         return false;
@@ -1985,8 +2042,10 @@ bool DatabaseHandler::markProjectSaved(int projectId, qint64 *savedRevision)
     readQuery.finish();
 
     if (!connection.commit()) {
-        qWarning() << "[DatabaseHandler::markProjectSaved()] - Commit failed:"
-                   << connection.lastError().text();
+        #ifdef TUP_DEBUG
+            qWarning() << "[DatabaseHandler::markProjectSaved()] - Commit failed:"
+                       << connection.lastError().text();
+        #endif
         connection.rollback();
         return false;
     }
@@ -2063,10 +2122,10 @@ DatabaseHandler::ProjectEventRecord DatabaseHandler::getProjectEventByCommand(
     query.addBindValue(normalizedCommandId);
 
     if (!query.exec()) {
-#ifdef TUP_DEBUG
-        qWarning() << "[DatabaseHandler::getProjectEventByCommand()] - Error:"
-                   << query.lastError().text();
-#endif
+        #ifdef TUP_DEBUG
+            qWarning() << "[DatabaseHandler::getProjectEventByCommand()] - Error:"
+                       << query.lastError().text();
+        #endif
         return event;
     }
 
@@ -2081,6 +2140,7 @@ DatabaseHandler::ProjectEventRecord DatabaseHandler::getProjectEventByCommand(
     event.eventType = query.value(5).toString();
     event.payload = query.value(6).toString();
     event.createdAt = query.value(7).toString();
+
     return event;
 }
 
@@ -2119,10 +2179,10 @@ QList<DatabaseHandler::ProjectEventRecord> DatabaseHandler::getProjectEventsAfte
     }
 
     if (!query.exec()) {
-#ifdef TUP_DEBUG
-        qWarning() << "[DatabaseHandler::getProjectEventsAfter()] - Error:"
-                   << query.lastError().text();
-#endif
+        #ifdef TUP_DEBUG
+            qWarning() << "[DatabaseHandler::getProjectEventsAfter()] - Error:"
+                       << query.lastError().text();
+        #endif
         return events;
     }
 
@@ -2173,6 +2233,7 @@ bool DatabaseHandler::insertProjectCommand(int projectId, const QString &command
         #endif
         return false;
     }
+
     return true;
 }
 
@@ -2230,8 +2291,10 @@ bool DatabaseHandler::reconcileInterruptedProjectCommands(int projectId, int *re
         "AND e.command_id = tupitube_project_command.command_id)");
     updateQuery.addBindValue(projectId);
     if (!updateQuery.exec()) {
-        qWarning() << "[DatabaseHandler::reconcileInterruptedProjectCommands()]"
-                   << "Unable to resolve interrupted commands:" << updateQuery.lastError().text();
+        #ifdef TUP_DEBUG
+            qWarning() << "[DatabaseHandler::reconcileInterruptedProjectCommands()]"
+                       << "Unable to resolve interrupted commands:" << updateQuery.lastError().text();
+        #endif
         updateQuery.finish();
         connection.rollback();
         return false;
@@ -2246,10 +2309,14 @@ bool DatabaseHandler::reconcileInterruptedProjectCommands(int projectId, int *re
 
     if (reconciledCount)
         *reconciledCount = count;
-    if (count > 0)
-        qWarning() << "[DatabaseHandler::reconcileInterruptedProjectCommands()]"
+    if (count > 0) {
+        #ifdef TUP_DEBUG
+            qWarning() << "[DatabaseHandler::reconcileInterruptedProjectCommands()]"
                    << "Interrupted commands resolved as failed:" << count
                    << "Project:" << projectId;
+        #endif
+    }
+
     return true;
 }
 
@@ -2278,6 +2345,7 @@ bool DatabaseHandler::updateProjectCommandResult(int projectId, const QString &c
         #endif
         return false;
     }
+
     return query.numRowsAffected() == 1;
 }
 
@@ -2323,10 +2391,10 @@ bool DatabaseHandler::finalizeCommittedProjectCommand(int projectId, const QStri
     revisionQuery.finish();
 
     if (stagedRevision != nextRevision) {
-#ifdef TUP_DEBUG
-        qWarning() << "[DatabaseHandler::finalizeCommittedProjectCommand()] - Staged revision mismatch."
-                   << "Expected:" << nextRevision << "Staged:" << stagedRevision;
-#endif
+        #ifdef TUP_DEBUG
+            qWarning() << "[DatabaseHandler::finalizeCommittedProjectCommand()] - Staged revision mismatch."
+                       << "Expected:" << nextRevision << "Staged:" << stagedRevision;
+        #endif
         connection.rollback();
         return false;
     }
@@ -2405,6 +2473,7 @@ bool DatabaseHandler::finalizeCommittedProjectCommand(int projectId, const QStri
     }
 
     *committedRevision = nextRevision;
+
     return true;
 }
 

@@ -218,11 +218,9 @@ void FirstLaunchWizard::showEvent(QShowEvent *event) {
 }
 
 FirstLaunchWizard::~FirstLaunchWizard() {
-    qDebug() << "[FirstLaunchWizard] Destructor called.";
 }
 
 void FirstLaunchWizard::reject() {
-    qDebug() << "[FirstLaunchWizard] reject() called. Dialog will close with Rejected.";
     QWizard::reject();
     emit wizardCanceled();
 }

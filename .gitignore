@@ -14,7 +14,7 @@
 .vscode
 
 # Build output: deployed runtime DLLs and the application binary
-# bin/
+bin/tupitube.server
 
 # Build logs
 build_output.txt
