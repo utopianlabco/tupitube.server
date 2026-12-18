@@ -29,7 +29,7 @@ begin
     conf = RQonf::Configure.new(ARGV)
 
     linuxDistro = RQonf::DetectDistro.getLinuxDistroID
-    if linuxDistro == "debian"
+    if linuxDistro == "debian" or linuxDistro == "quirinux"
        conf.appendDebianFlag
     else
        conf.removeDebianFlag
