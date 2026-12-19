@@ -39,6 +39,7 @@ require 'qonf/info'
 require 'qonf/qmake'
 require 'qonf/qonfexception'
 require 'qonf/makefile'
+require 'fileutils'
 
 module RQonf
 
@@ -315,6 +316,8 @@ class Configure
         newfile += "export QT_NO_GLIB=\"1\"\n"
         newfile += "BASE=`dirname $0`\n\n"
         newfile += "exec ${BASE}/tupitube.server.bin >& /tmp/debug.log"
+
+        FileUtils.mkdir_p("bin")
 
         launcher = File.open("bin/tupitube.server", "w") { |f|
                    f << newfile

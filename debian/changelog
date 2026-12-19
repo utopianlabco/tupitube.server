@@ -1,15 +1,3 @@
-tupitube-server (1.0-3) unstable; urgency=medium
-
-  * Point the launcher at /usr/lib/tupitube/plugins so image and video export plugins load correctly.
-
- -- TupiTube Team <info@tupitube.com>  Thu, 17 Dec 2026 12:00:00 +0000
-
-tupitube-server (1.0-2) unstable; urgency=medium
-
-  * Rename the installed launcher to tupitube.server.
-
- -- TupiTube Team <info@tupitube.com>  Thu, 17 Dec 2026 12:00:00 +0000
-
 tupitube-server (1.0-1) unstable; urgency=medium
 
   * Initial Debian packaging for TupiTube Server.
