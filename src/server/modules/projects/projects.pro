@@ -1,4 +1,3 @@
-DEBIAN_OS = true
 unix {
     INSTALLS += target
     target.path = /lib

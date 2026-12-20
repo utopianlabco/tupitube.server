@@ -280,6 +280,7 @@ class Configure
           if tupitube_path.to_s.empty?
               raise QonfException.new("Missing required option: --with-tupitube=[tupitube home]")
           end
+          syncTupiTubeEnv(tupitube_path)
 
           qt_lib_path = @options['with-qt']
 
@@ -324,6 +325,28 @@ class Configure
                    f.chmod(0755)
         }
 
+    end
+
+    def syncTupiTubeEnv(tupitube_home)
+        return unless RUBY_PLATFORM.downcase.include?("linux")
+
+        env_file = File.join(Dir.getwd, "tupitube.env")
+        return unless File.exist?(env_file)
+
+        lines = File.readlines(env_file)
+        updated = false
+
+        lines.map! do |line|
+            if line =~ /^export\s+TUPITUBE_HOME=/
+                updated = true
+                "export TUPITUBE_HOME=#{tupitube_home}\n"
+            else
+                line
+            end
+        end
+
+        lines << "export TUPITUBE_HOME=#{tupitube_home}\n" unless updated
+        File.open(env_file, "w") { |f| f.write(lines.join) }
     end
 end
 end # module
