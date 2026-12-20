@@ -306,7 +306,7 @@
     </message>
     <message>
         <source>Student &quot;%1&quot; has been disconnected due to inactivity [%2]</source>
-        <translation type="unfinished"></translation>
+        <translation>El estudiante &quot;%1&quot; ha sido desconectado por inactividad [%2]</translation>
     </message>
 </context>
 <context>
@@ -566,10 +566,6 @@ Conexiones: %2</translation>
     <message>
         <source>Edit Student: %1</source>
         <translation>Editar estudiante: %1</translation>
-    </message>
-    <message>
-        <source>Username:</source>
-        <translation>Nombre de usuario:</translation>
     </message>
     <message>
         <source>Leave empty to keep current</source>

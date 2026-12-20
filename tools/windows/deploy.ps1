@@ -43,7 +43,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-$projectRoot = $PSScriptRoot
+# Project root is two levels up from this script (tools\windows -> tools -> project root)
+$projectRoot = Resolve-Path (Join-Path $PSScriptRoot "..\..") | Select-Object -ExpandProperty Path
 $binDir      = Join-Path $projectRoot "bin"
 $serverExe   = Join-Path $binDir "tupitube.server.exe"
 
@@ -245,5 +246,5 @@ Write-Host "----------------------------------------------------"
 Write-Host "bin\ now contains $fileCount file(s) and is ready for InnoSetup."
 Write-Host ""
 Write-Host "Build installer with:"
-Write-Host "    `"C:\Program Files (x86)\Inno Setup 6\iscc.exe`" installer\tupitube_server.iss"
+Write-Host "    & `"C:\Program Files (x86)\Inno Setup 6\iscc.exe`" tools\windows\installer\tupitube_server.iss"
 Write-Host ""

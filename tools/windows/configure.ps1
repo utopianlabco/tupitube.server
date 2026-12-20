@@ -44,6 +44,9 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
+# Project root is two levels up from this script (tools\windows -> tools -> project root)
+$projectRoot = Resolve-Path (Join-Path $PSScriptRoot "..\..") | Select-Object -ExpandProperty Path
+
 # Convert a filesystem path to forward-slash form suitable for qmake .pri files
 function ConvertTo-QmakePath([string]$path) {
     return $path.Replace('\', '/')
@@ -109,8 +112,6 @@ Write-Host "QuaZip dir ............... $quazipDir"
 # ---------------------------------------------------------------------------
 # Update quazip.win.pri and ffmpeg.win.pri if non-default paths were supplied
 # ---------------------------------------------------------------------------
-$projectRoot = $PSScriptRoot
-
 if ($FfmpegDir -ne "C:/ffmpeg") {
     $ffmpegPri = Join-Path $projectRoot "ffmpeg.win.pri"
     $ffmpegLibs = @(
@@ -246,8 +247,9 @@ try {
 Write-Host ""
 Write-Host "Configuration complete."
 Write-Host "----------------------------------------------------"
-Write-Host "Next steps:"
-Write-Host "  1. make -j4"
-Write-Host "  2. powershell -ExecutionPolicy Bypass -File .\deploy.ps1 -TupitubeDir $TupitubeDir"
-Write-Host "  3. `"C:\Program Files (x86)\Inno Setup 6\iscc.exe`" installer\tupitube_server.iss"
+Write-Host "Next steps (run from: $projectRoot):"
+Write-Host "  1. cd '$projectRoot'"
+Write-Host "  2. make -j4"
+Write-Host "  3. powershell -ExecutionPolicy Bypass -File tools\windows\deploy.ps1 -TupitubeDir $TupitubeDir"
+Write-Host "  4. & `"C:\Program Files (x86)\Inno Setup 6\iscc.exe`" tools\windows\installer\tupitube_server.iss"
 Write-Host ""

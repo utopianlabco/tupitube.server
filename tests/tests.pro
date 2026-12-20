@@ -1,4 +1,3 @@
-DEBIAN_OS = true
 TEMPLATE = app
 TARGET   = tests
 
@@ -28,13 +27,8 @@ INCLUDEPATH += \
     ../src/server/modules/projects \
     ../src/server/modules/students \
     ../src/server/modules/communications \
-    ../src/lib
-
-defined(DEBIAN_OS, var) {
-    INCLUDEPATH += /usr/include/quazip5
-} else {
-    INCLUDEPATH += /usr/local/quazip/include/quazip
-}
+    ../src/lib \
+    /usr/local/quazip/include/quazip
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Test sources — one file per domain
@@ -82,6 +76,7 @@ SOURCES += \
 HEADERS += \
     ../src/server/packages/commandresult.h \
     ../src/server/base/observer.h \
+    ../src/server/modules/projects/commandresultregistry.h \
     ../src/server/core/connection.h \
     ../src/server/core/server.h \
     ../src/server/core/serverclient.h \
@@ -109,6 +104,7 @@ SOURCES += \
     ../src/server/modules/projects/netproject.cpp \
     ../src/server/modules/projects/packagehandler.cpp \
     ../src/server/modules/projects/projectmanager.cpp \
+    ../src/server/modules/projects/commandresultregistry.cpp \
     ../src/server/modules/projects/projectrenderer.cpp \
     ../src/lib/genericexportplugin.cpp \
     ../src/server/modules/students/ack.cpp \
@@ -142,11 +138,7 @@ SOURCES += \
 # Libraries
 # ──────────────────────────────────────────────────────────────────────────────
 unix {
-    defined(DEBIAN_OS, var) {
-        LIBS += -L/usr/lib/x86_64-linux-gnu -lquazip5
-    } else {
-        LIBS += -L/usr/local/quazip/lib -lquazip1-qt5
-    }
+    LIBS += -L/usr/local/quazip/lib -lquazip1-qt5
     LIBS += -L/usr/local/ffmpeg/lib -lavformat -lavcodec -lavutil -lswscale
     LIBS += -L../src/server/modules/projects -lprojects
 }
