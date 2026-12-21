@@ -33,8 +33,8 @@ DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 
 ; Output
-OutputDir=output
-OutputBaseFilename=tupitube-server-{#AppVersion}-setup
+OutputDir=c:\devel\installer
+OutputBaseFilename=tupitube_server_{#AppVersion}_64bit
 SetupIconFile=..\..\..\.\src\shell\data\icons\app_icon.ico
 UninstallDisplayIcon={app}\{#AppExeName}
 
