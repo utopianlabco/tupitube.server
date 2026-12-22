@@ -136,25 +136,25 @@ void TupServerWindow::setupMenuBar()
     QAction *studentsTabAction = viewMenu->addAction(tr("&Students"));
     studentsTabAction->setShortcut(QKeySequence(static_cast<int>(Qt::ControlModifier) | static_cast<int>(Qt::Key_2)));
     connect(studentsTabAction, &QAction::triggered, this, [this]() {
-        m_tabWidget->setCurrentIndex(1);
+        m_tabWidget->setCurrentIndex(3);
     });
 
     QAction *projectsTabAction = viewMenu->addAction(tr("&Projects"));
     projectsTabAction->setShortcut(QKeySequence(static_cast<int>(Qt::ControlModifier) | static_cast<int>(Qt::Key_3)));
     connect(projectsTabAction, &QAction::triggered, this, [this]() {
-        m_tabWidget->setCurrentIndex(2);
+        m_tabWidget->setCurrentIndex(4);
     });
 
     QAction *logsTabAction = viewMenu->addAction(tr("&Logs"));
     logsTabAction->setShortcut(QKeySequence(static_cast<int>(Qt::ControlModifier) | static_cast<int>(Qt::Key_4)));
     connect(logsTabAction, &QAction::triggered, this, [this]() {
-        m_tabWidget->setCurrentIndex(3);
+        m_tabWidget->setCurrentIndex(1);
     });
 
     QAction *settingsTabAction = viewMenu->addAction(tr("Se&ttings"));
     settingsTabAction->setShortcut(QKeySequence(static_cast<int>(Qt::ControlModifier) | static_cast<int>(Qt::Key_5)));
     connect(settingsTabAction, &QAction::triggered, this, [this]() {
-        m_tabWidget->setCurrentIndex(4);
+        m_tabWidget->setCurrentIndex(5);
     });
 
     // Help menu
@@ -413,8 +413,23 @@ void TupServerWindow::setupProjectsTab()
     QVBoxLayout *layout = new QVBoxLayout(m_projectsTab);
 
     // Projects Section
-    QGroupBox *projectsGroup = new QGroupBox(tr("Projects"));
+    QGroupBox *projectsGroup = new QGroupBox();
     QVBoxLayout *projectsLayout = new QVBoxLayout(projectsGroup);
+
+    QHBoxLayout *projectsHeaderLayout = new QHBoxLayout();
+    QLabel *projectsLabel = new QLabel(tr("Projects"));
+    QFont headerFont = projectsLabel->font();
+    headerFont.setBold(true);
+    projectsLabel->setFont(headerFont);
+    projectsHeaderLayout->addWidget(projectsLabel);
+
+    m_projectColumnsButton = new QPushButton("...");
+    m_projectColumnsButton->setFixedWidth(36);
+    m_projectColumnsButton->setToolTip(tr("Choose visible columns"));
+    projectsHeaderLayout->addWidget(m_projectColumnsButton);
+    projectsHeaderLayout->addStretch();
+
+    projectsLayout->addLayout(projectsHeaderLayout);
 
     // Filter line edit for Projects
     m_projectFilterEdit = new QLineEdit();
@@ -424,17 +439,18 @@ void TupServerWindow::setupProjectsTab()
         refreshProjectsList(text);
     });
 
-    m_projectsTable = new QTableWidget(0, 7);
-    m_projectsTable->setHorizontalHeaderLabels({tr("ID"), tr("Title"), tr("Owner"), tr("Shared"), tr("Rendered"), tr("Grade"), tr("Created")});
+    m_projectsTable = new QTableWidget(0, 8);
+    m_projectsTable->setHorizontalHeaderLabels({tr("ID"), tr("Title"), tr("Owner"), tr("Class"), tr("Shared"), tr("Rendered"), tr("Grade"), tr("Created")});
     m_projectsTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     m_projectsTable->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Fixed); // Title
-    m_projectsTable->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Fixed); // Shared
-    m_projectsTable->horizontalHeader()->setSectionResizeMode(4, QHeaderView::Fixed); // Rendered
-    m_projectsTable->horizontalHeader()->setSectionResizeMode(5, QHeaderView::Fixed); // Grade
+    m_projectsTable->horizontalHeader()->setSectionResizeMode(4, QHeaderView::Fixed); // Shared
+    m_projectsTable->horizontalHeader()->setSectionResizeMode(5, QHeaderView::Fixed); // Rendered
+    m_projectsTable->horizontalHeader()->setSectionResizeMode(6, QHeaderView::Fixed); // Grade
     m_projectsTable->setColumnWidth(1, 220); // Title column wider
-    m_projectsTable->setColumnWidth(3, 60);  // Shared column
-    m_projectsTable->setColumnWidth(4, 80);  // Rendered column
-    m_projectsTable->setColumnWidth(5, 60);  // Grade column
+    m_projectsTable->setColumnWidth(3, 120); // Class column
+    m_projectsTable->setColumnWidth(4, 60);  // Shared column
+    m_projectsTable->setColumnWidth(5, 80);  // Rendered column
+    m_projectsTable->setColumnWidth(6, 60);  // Grade column
     m_projectsTable->horizontalHeader()->setStretchLastSection(true);
     m_projectsTable->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_projectsTable->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -442,13 +458,56 @@ void TupServerWindow::setupProjectsTab()
     m_projectsTable->setAlternatingRowColors(true);
     m_projectsTable->setSortingEnabled(true);
     m_projectsTable->setColumnHidden(0, true); // Hide ID column
+    // Defaults: Title, Owner and Created visible. All other optional columns hidden.
+    m_projectsTable->setColumnHidden(3, true); // Class
+    m_projectsTable->setColumnHidden(4, true); // Shared
+    m_projectsTable->setColumnHidden(5, true); // Rendered
+    m_projectsTable->setColumnHidden(6, true); // Grade
+
+    connect(m_projectColumnsButton, &QPushButton::clicked, this, [this]() {
+        QDialog dialog(this);
+        dialog.setWindowTitle(tr("Select Visible Columns"));
+        QVBoxLayout *mainLayout = new QVBoxLayout(&dialog);
+
+        QCheckBox *classCheck = new QCheckBox(tr("Class"));
+        classCheck->setChecked(!m_projectsTable->isColumnHidden(3));
+        QCheckBox *sharedCheck = new QCheckBox(tr("Shared"));
+        sharedCheck->setChecked(!m_projectsTable->isColumnHidden(4));
+        QCheckBox *renderedCheck = new QCheckBox(tr("Rendered"));
+        renderedCheck->setChecked(!m_projectsTable->isColumnHidden(5));
+        QCheckBox *gradeCheck = new QCheckBox(tr("Grade"));
+        gradeCheck->setChecked(!m_projectsTable->isColumnHidden(6));
+        QCheckBox *createdCheck = new QCheckBox(tr("Created"));
+        createdCheck->setChecked(!m_projectsTable->isColumnHidden(7));
+
+        mainLayout->addWidget(classCheck);
+        mainLayout->addWidget(sharedCheck);
+        mainLayout->addWidget(renderedCheck);
+        mainLayout->addWidget(gradeCheck);
+        mainLayout->addWidget(createdCheck);
+
+        QDialogButtonBox *buttonBox = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+        connect(buttonBox, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+        connect(buttonBox, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        mainLayout->addWidget(buttonBox);
+
+        if (dialog.exec() == QDialog::Accepted) {
+            m_projectsTable->setColumnHidden(3, !classCheck->isChecked());
+            m_projectsTable->setColumnHidden(4, !sharedCheck->isChecked());
+            m_projectsTable->setColumnHidden(5, !renderedCheck->isChecked());
+            m_projectsTable->setColumnHidden(6, !gradeCheck->isChecked());
+            m_projectsTable->setColumnHidden(7, !createdCheck->isChecked());
+            saveProjectVisibleColumns();
+        }
+    });
+
     connect(m_projectsTable, &QTableWidget::itemSelectionChanged, this, &TupServerWindow::onProjectSelectionChanged);
     connect(m_projectsTable, &QTableWidget::itemDoubleClicked, this, [this](QTableWidgetItem *item) {
         if (item->column() == 1)
             renameProject();
-        else if (item->column() == 3)
+        else if (item->column() == 4)
             manageCollaborators();
-        else if (item->column() == 5)
+        else if (item->column() == 6)
             gradeProject();
     });
 

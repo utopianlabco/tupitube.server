@@ -64,6 +64,7 @@
 #include <QTimer>
 #include <QDateTime>
 #include <QDir>
+#include <QProcess>
 #include <QNetworkInterface>
 #include <QCryptographicHash>
 #include <QListWidget>
@@ -231,6 +232,51 @@ void TupServerWindow::loadSettings()
         displayHost = displayHost.section(" (", 0, 0);
     m_hostLabel->setText(displayHost);
     m_portLabel->setText(QString::number(m_portSpin->value()));
+
+    loadProjectVisibleColumns();
+}
+
+void TupServerWindow::loadProjectVisibleColumns()
+{
+    if (!m_projectsTable)
+        return;
+
+    TCONFIG->beginGroup("ProjectsTable");
+    QStringList visibleColumns = TCONFIG->value("VisibleColumns", "7").toString().split(',', Qt::SkipEmptyParts);
+    TCONFIG->endGroup();
+
+    // Optional columns (3-7): hide all, then show saved ones.
+    for (int col = 3; col <= 7; ++col)
+        m_projectsTable->setColumnHidden(col, true);
+
+    foreach (const QString &colStr, visibleColumns) {
+        bool ok = false;
+        int col = colStr.toInt(&ok);
+        if (ok && col >= 3 && col <= 7)
+            m_projectsTable->setColumnHidden(col, false);
+    }
+
+    // ID always hidden; Title (1) and Owner (2) always visible.
+    m_projectsTable->setColumnHidden(0, true);
+    m_projectsTable->setColumnHidden(1, false);
+    m_projectsTable->setColumnHidden(2, false);
+}
+
+void TupServerWindow::saveProjectVisibleColumns()
+{
+    if (!m_projectsTable)
+        return;
+
+    QStringList visibleColumns;
+    for (int col = 3; col <= 7; ++col) {
+        if (!m_projectsTable->isColumnHidden(col))
+            visibleColumns << QString::number(col);
+    }
+
+    TCONFIG->beginGroup("ProjectsTable");
+    TCONFIG->setValue("VisibleColumns", visibleColumns.join(","));
+    TCONFIG->endGroup();
+    TCONFIG->sync();
 }
 
 void TupServerWindow::updateDerivedPaths()
@@ -244,16 +290,50 @@ void TupServerWindow::updateDerivedPaths()
 
 void TupServerWindow::saveSettings()
 {
-    if (m_serverRunning) {
+    // Collect new values from the form first.
+    QString newHost = m_hostCombo->currentText();
+    if (newHost.contains(" ("))
+        newHost = newHost.section(" (", 0, 0);
+    int newPort = m_portSpin->value();
+    int newTimeout = m_timeoutSpin->value();
+    QString newDataPath = m_dataPathEdit->text();
+    QString newLanguage = m_languageCombo->currentData().toString();
+    int newTheme = m_themeCombo->currentData().toInt();
+
+    // Read current persisted values before saving.
+    TCONFIG->beginGroup("Connection");
+    QString oldHost = TCONFIG->value("Host", "0.0.0.0").toString();
+    int oldPort = TCONFIG->value("Port", 8080).toInt();
+    int oldTimeout = TCONFIG->value("InactivityTimeout", 10).toInt();
+    TCONFIG->endGroup();
+
+    TCONFIG->beginGroup("General");
+    QString oldDataPath = TCONFIG->value("DataPath", QDir::homePath() + "/.tupitube_server").toString();
+    QString oldLanguage = TCONFIG->value("Language", "en").toString();
+    TCONFIG->endGroup();
+
+    TCONFIG->beginGroup("Theme");
+    int oldTheme = TCONFIG->value("UITheme", DARK_THEME).toInt();
+    TCONFIG->endGroup();
+
+    const bool requiresAppRestart = (newLanguage != oldLanguage || newTheme != oldTheme);
+    const bool requiresServerRestart = (newHost != oldHost ||
+                                        newPort != oldPort ||
+                                        newTimeout != oldTimeout ||
+                                        newDataPath != oldDataPath);
+
+    if (m_serverRunning && requiresAppRestart) {
         QMessageBox msgBox(this);
         msgBox.setWindowTitle(tr("Restart Required"));
-        msgBox.setText(tr("To activate these changes the app must be restarted. Are you sure?"));
-        QPushButton *applyButton = msgBox.addButton(tr("Apply"), QMessageBox::AcceptRole);
+        msgBox.setText(tr("The application will restart to apply the new settings. Are you sure?"));
+        QPushButton *applyButton = msgBox.addButton(tr("Restart Now"), QMessageBox::AcceptRole);
         QPushButton *cancelButton = msgBox.addButton(tr("Cancel"), QMessageBox::RejectRole);
         msgBox.setDefaultButton(cancelButton);
         msgBox.exec();
         if (msgBox.clickedButton() == applyButton) {
             saveConfigSettings();
+            QProcess::startDetached(QCoreApplication::applicationFilePath(),
+                                   QCoreApplication::arguments());
             qApp->quit();
         }   
         
@@ -264,22 +344,16 @@ void TupServerWindow::saveSettings()
     saveConfigSettings();
 
     // Update display labels
-    QString hostText = m_hostCombo->currentText();
-    if (hostText.contains(" ("))
-        hostText = hostText.section(" (", 0, 0);
-    m_hostLabel->setText(hostText);
+    m_hostLabel->setText(newHost);
     m_portLabel->setText(QString::number(m_portSpin->value()));
 
-    QString newLanguage = m_languageCombo->currentData().toString();
-    int newTheme = m_themeCombo->currentData().toInt();
-    QString oldLanguage = TCONFIG->value("Language", "en").toString();
-    int oldTheme = TCONFIG->value("UITheme", DARK_THEME).toInt();
-
     QString message = tr("Settings have been saved.");
-    if (newLanguage != oldLanguage || newTheme != oldTheme) {
+    if (requiresAppRestart) {
         message += "\n\n" + tr("Language and theme changes will take effect after restarting the application.");
-    } else {
+    } else if (requiresServerRestart) {
         message += " " + tr("Connection and storage changes will take effect on the next server start.");
+    } else {
+        message += " " + tr("Changes were applied immediately.");
     }
 
     appendLog(tr("Settings saved successfully"), "INFO");
@@ -1836,21 +1910,22 @@ void TupServerWindow::refreshProjectsList(const QString &filter)
         m_projectsTable->setItem(row, 0, new QTableWidgetItem(QString::number(project.projectId)));
         m_projectsTable->setItem(row, 1, new QTableWidgetItem(project.title));
         m_projectsTable->setItem(row, 2, new QTableWidgetItem(project.ownerStudentname));
-        m_projectsTable->setItem(row, 3, new QTableWidgetItem(project.isShared ? tr("Yes") : tr("No")));
+        m_projectsTable->setItem(row, 3, new QTableWidgetItem(project.className));
+        m_projectsTable->setItem(row, 4, new QTableWidgetItem(project.isShared ? tr("Yes") : tr("No")));
 
         // Render status column
         QString renderedText = project.lastRenderedAt.isEmpty() ? tr("No") : tr("Yes");
         QTableWidgetItem *renderedItem = new QTableWidgetItem(renderedText);
         if (!project.lastRenderedAt.isEmpty())
             renderedItem->setForeground(QColor("#27ae60"));
-        m_projectsTable->setItem(row, 4, renderedItem);
+        m_projectsTable->setItem(row, 5, renderedItem);
 
         // Grade column
         DatabaseHandler::GradeInfo gradeInfo = m_dbHandler->getGrade(project.projectId, project.ownerId);
         QString gradeText = gradeInfo.found ? gradeInfo.grade : tr("-");
-        m_projectsTable->setItem(row, 5, new QTableWidgetItem(gradeText));
+        m_projectsTable->setItem(row, 6, new QTableWidgetItem(gradeText));
 
-        m_projectsTable->setItem(row, 6, new QTableWidgetItem(project.createdAt));
+        m_projectsTable->setItem(row, 7, new QTableWidgetItem(project.createdAt));
         ++count;
     }
     m_manageCollaboratorsButton->setEnabled(false);

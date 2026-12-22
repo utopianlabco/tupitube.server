@@ -45,6 +45,10 @@ unix {
     # Set your QT DIR path here
     QT_PLUGINS = /home/xtingray/Qt5/5.15.2/gcc_64/plugins
 
+    translations.path = /data/translations
+    translations.files = data/translations/*.qm
+    INSTALLS += translations
+
     launcher.path = /bin
     launcher.target = ../../bin/
     launcher.commands += mkdir -p $(INSTALL_ROOT)/bin/platforms;

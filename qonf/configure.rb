@@ -1,3 +1,4 @@
+# encoding: utf-8
 ###########################################################################
 #   Project TupiTube Server                                               #
 #   Project Contact: info@tupitube.com                                    #
@@ -313,10 +314,11 @@ class Configure
             newfile += "export TUPITUBE_PLUGIN=\"$TUPITUBE_HOME/lib/tupitube/plugins\"\n"
         end
         newfile += "export SERVER_LIB=\"" + launcher_prefix + "/lib\"\n"
+        newfile += "export TUPITUBE_SERVER_HOME=\"" + launcher_prefix + "\"\n"
         newfile += "export LD_LIBRARY_PATH=\"$\{QT_LIB\}:$\{QUAZIP_LIB\}:$\{FFMPEG_LIB\}:$\{TUPITUBE_LIB\}:$\{TUPITUBE_PLUGIN\}:$\{SERVER_LIB\}:$LD_LIBRARY_PATH\"\n"
         newfile += "export QT_NO_GLIB=\"1\"\n"
         newfile += "BASE=`dirname $0`\n\n"
-        newfile += "exec ${BASE}/tupitube.server.bin >& /tmp/debug.log"
+        newfile += "exec ${BASE}/tupitube.server.bin >& /tmp/tupitube_server.log"
 
         FileUtils.mkdir_p("bin")
 

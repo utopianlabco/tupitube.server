@@ -1,4 +1,5 @@
 #!/usr/bin/ruby
+# encoding: utf-8
 
 require './qonf/configure'
 require './qonf/info'
@@ -69,7 +70,7 @@ begin
         plugins_path = desk_plugins_dir
 
         if File.exist?(tests_pro)
-            lines = File.readlines(tests_pro)
+            lines = File.readlines(tests_pro, encoding: 'utf-8')
             found = false
             lines.map! do |line|
                 if line =~ /^PLUGINS_PATH\s*=/
@@ -80,9 +81,9 @@ begin
                 end
             end
             lines << "PLUGINS_PATH = #{plugins_path}\n" unless found
-            File.open(tests_pro, "w") { |f| f.write(lines.join) }
+            File.open(tests_pro, "w", encoding: 'utf-8') { |f| f.write(lines.join) }
         else
-            File.open(tests_pro, "a") { |f| f.puts "PLUGINS_PATH = #{plugins_path}" }
+            File.open(tests_pro, "a", encoding: 'utf-8') { |f| f.puts "PLUGINS_PATH = #{plugins_path}" }
         end
 
     config = RQonf::Config.new

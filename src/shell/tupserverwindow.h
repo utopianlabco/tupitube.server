@@ -130,6 +130,8 @@ private:
     void setupSettingsTab();
     void setupTrayIcon();
     void loadSettings();
+    void loadProjectVisibleColumns();
+    void saveProjectVisibleColumns();
     void updateDerivedPaths();
     void appendLog(const QString &message, const QString &level);
     void updateTrayTooltip();
@@ -184,6 +186,7 @@ private:
     QLineEdit *m_projectFilterEdit; // Filter for Projects
     QTableWidget *m_collaboratorsTable;
     QPushButton *m_createProjectButton;
+    QPushButton *m_projectColumnsButton;
     QPushButton *m_manageCollaboratorsButton;
     QPushButton *m_viewChatButton;
     QPushButton *m_removeProjectButton;
