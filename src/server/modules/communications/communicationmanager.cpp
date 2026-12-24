@@ -33,7 +33,8 @@
  ***************************************************************************/
 #include "communicationmanager.h"
 #include "databasehandler.h"
-#include "chatparser.h" // <--- FIX 1: Include the parser that correctly reads the "text" attribute
+#include "chatparser.h"
+#include "clipboardsyncparser.h"
 
 //base
 #include "packagebase.h"
@@ -121,6 +122,23 @@ void CommunicationManager::handlePackage(PackageBase *const pkg)
 
         m_dbHandler->saveChatMessage(projectID, student->uid(), student->login(), message, "wall");
 
+        cnn->sendToAll(doc);
+        pkg->accept();
+
+    } else if (pkg->root() == "clipboard_sync") {
+
+        ClipboardSyncParser parser(pkg->xml());
+        if (parser.parse()) {
+            Logger::self()->info(
+                QObject::tr("Clipboard sync from %1: scene=%2 layers=%3-%4 frames=%5-%6")
+                    .arg(student->login())
+                    .arg(parser.sceneIndex())
+                    .arg(parser.firstLayer()).arg(parser.lastLayer())
+                    .arg(parser.firstFrame()).arg(parser.lastFrame()));
+        }
+
+        QDomDocument doc;
+        doc.setContent(pkg->xml());
         cnn->sendToAll(doc);
         pkg->accept();
     }

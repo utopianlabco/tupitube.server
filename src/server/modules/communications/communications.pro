@@ -17,7 +17,8 @@ include(../modules_config.pri)
 # Include projects module for DatabaseHandler
 INCLUDEPATH += ../projects
 unix {
-    LIBS += -L../projects -lprojects
+    LIBS += -L../projects -lprojects \
+            -L../../parsers -lparsers
 }
 
 SOURCES += communicationmanager.cpp

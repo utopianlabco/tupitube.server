@@ -400,7 +400,7 @@ ProjectRenderer::RenderResult ProjectRenderer::renderProject(int projectId)
     if (studentsDir.isEmpty())
         studentsDir = kAppProp->repositoryDir();
 
-    QString projectDirPath = QDir(studentsDir).filePath("projects/" + studentIdStr + "/sources/" + filename);
+    QString projectDirPath = QDir(studentsDir).filePath(studentIdStr + "/sources/" + filename);
     QString tupPath = QDir(projectDirPath).filePath(filename + ".tup");
 
     if (!QFile::exists(tupPath)) {

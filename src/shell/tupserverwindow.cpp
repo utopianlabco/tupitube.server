@@ -1481,7 +1481,7 @@ void TupServerWindow::removeProject()
             QString repoDir = kAppProp->repositoryDir();
             if (repoDir.endsWith("/"))
                 repoDir.chop(1);
-            QString projectDir = repoDir + "/" + QString::number(ownerId) + "/projects/" + filename;
+            QString projectDir = repoDir + "/projects/" + QString::number(ownerId) + "/sources/" + filename;
             QDir projectDirectory(projectDir);
             if (projectDirectory.exists()) {
                 if (projectDirectory.removeRecursively()) {

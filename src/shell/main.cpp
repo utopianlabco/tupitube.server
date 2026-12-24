@@ -369,7 +369,7 @@ int main(int argc, char *argv[])
     }
 
     kAppProp->setPluginDir(pluginDir);
-    kAppProp->setRepositoryDir(projectsPath);
+    kAppProp->setRepositoryDir(dataPath);
     kAppProp->setCacheDir(cachePath);
 
     // Load translations from TUPITUBE_SERVER_HOME/data/translations

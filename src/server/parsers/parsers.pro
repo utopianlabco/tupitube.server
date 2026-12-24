@@ -4,6 +4,7 @@ unix {
 }
 
 HEADERS += chatparser.h \
+           clipboardsyncparser.h \
            importprojectparser.h \
            listparser.h \
            listprojectsparser.h \
@@ -20,6 +21,7 @@ HEADERS += chatparser.h \
            connectparser.h
 
 SOURCES += chatparser.cpp \
+           clipboardsyncparser.cpp \
            importprojectparser.cpp \
            listparser.cpp \
            listprojectsparser.cpp \

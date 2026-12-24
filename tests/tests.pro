@@ -119,6 +119,7 @@ SOURCES += \
     ../src/server/packages/project.cpp \
     ../src/server/packages/projectlist.cpp \
     ../src/server/parsers/chatparser.cpp \
+    ../src/server/parsers/clipboardsyncparser.cpp \
     ../src/server/parsers/connectparser.cpp \
     ../src/server/parsers/importprojectparser.cpp \
     ../src/server/parsers/listparser.cpp \

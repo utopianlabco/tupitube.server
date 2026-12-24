@@ -3657,6 +3657,7 @@ ProjectManager::ProjectCommandResult ProjectManager::handleProjectRequest(
     }
 
     result.eventType = command.eventType();
+
     result.hasAuthoritativePayload = command.hasAuthoritativeEventPayload();
     result.eventPayload = result.hasAuthoritativePayload
         ? command.authoritativeEventPayload()
