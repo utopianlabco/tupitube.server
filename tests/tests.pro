@@ -29,6 +29,8 @@ INCLUDEPATH += \
     ../src/server/modules/communications \
     ../src/lib \
     /usr/local/quazip/include/quazip
+    # Quirinux fix
+    # /usr/include/quazip5
 
 # ------------------------------------------------------------------------------
 # Test sources - one file per domain
@@ -140,6 +142,8 @@ SOURCES += \
 # ------------------------------------------------------------------------------
 unix {
     LIBS += -L/usr/local/quazip/lib -lquazip1-qt5
+    # Quirinux fix
+    # LIBS += -L/usr/lib/x86_64-linux-gnu -lquazip5
     LIBS += -L/usr/local/ffmpeg/lib -lavformat -lavcodec -lavutil -lswscale
     LIBS += -L../src/server/modules/projects -lprojects
 }
