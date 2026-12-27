@@ -1088,6 +1088,7 @@ bool DatabaseHandler::addStudent(const QString &studentname, const QString &name
                        << studentname << query.lastError().text();
         }
     #endif
+
     return success;
 }
 
@@ -1485,26 +1486,108 @@ bool DatabaseHandler::deleteProject(int projectId)
         qDebug() << "[DatabaseHandler::deleteProject()] - Deleting project ID:" << projectId;
     #endif
 
-    QSqlDatabase::database().transaction();
+    QSqlDatabase db = QSqlDatabase::database();
+    if (!db.transaction()) {
+        #ifdef TUP_DEBUG
+            qWarning() << "[DatabaseHandler::deleteProject()] - Could not start transaction:" << db.lastError().text();
+        #endif
 
-    // First delete all collaborators for this project
-    QSqlQuery collabQuery;
-    collabQuery.exec("DELETE FROM tupitube_collaboration WHERE project_id = " + QString::number(projectId));
+        return false;
+    }
 
-    // Then delete the project itself
-    QSqlQuery projectQuery;
-    bool success = projectQuery.exec("DELETE FROM tupitube_project WHERE project_id = " + QString::number(projectId));
+    auto executeProjectDelete = [&db, projectId](const QString &sql) {
+        QSqlQuery query(db);
+        if (!query.prepare(sql)) {
+            #ifdef TUP_DEBUG
+                qWarning() << "[DatabaseHandler::deleteProject()] - Could not prepare cleanup query:"
+                           << query.lastError().text() << "SQL:" << sql;
+            #endif
+            return false;
+        }
 
-    if (success && projectQuery.numRowsAffected() > 0) {
-        QSqlDatabase::database().commit();
+        const int parameterCount = sql.count('?');
+        for (int i = 0; i < parameterCount; ++i)
+            query.bindValue(i, projectId);
+
+        if (!query.exec()) {
+            #ifdef TUP_DEBUG
+                qWarning() << "[DatabaseHandler::deleteProject()] - Cleanup query failed:"
+                           << query.lastError().text() << "SQL:" << sql;
+            #endif
+            return false;
+        }
+
+        return true;
+    };
+
+    // Exported collections may be nested. Keep their IDs available through each
+    // statement by using the same recursive project-collection query.
+    const QString projectCollections =
+        "WITH RECURSIVE project_collections(collection_id) AS ("
+        "SELECT collection_id FROM tupitube_collection WHERE project_id = ? "
+        "UNION SELECT child.collection_id FROM tupitube_collection child "
+        "JOIN project_collections parent ON child.parent_id = parent.collection_id) ";
+
+    bool success = true;
+    success = success && executeProjectDelete(
+        "DELETE FROM tupitube_project_event WHERE project_id = ?");
+
+    // The command journal has a self-referencing dependency FK. Clear only the
+    // intra-project dependency links before deleting that project's journal.
+    success = success && executeProjectDelete(
+        "UPDATE tupitube_project_command SET depends_on_command_id = NULL WHERE project_id = ?");
+    success = success && executeProjectDelete(
+        "DELETE FROM tupitube_project_command WHERE project_id = ?");
+
+    success = success && executeProjectDelete(
+        "DELETE FROM tupitube_project_student WHERE project_id = ?");
+    success = success && executeProjectDelete(
+        "DELETE FROM tupitube_collaboration WHERE project_id = ?");
+    success = success && executeProjectDelete(
+        "DELETE FROM tupitube_grade WHERE project_id = ?");
+    success = success && executeProjectDelete(
+        "DELETE FROM tupitube_chat WHERE project_id = ?");
+
+    success = success && executeProjectDelete(
+        projectCollections +
+        "DELETE FROM tupitube_work WHERE project_id = ? OR collection_id IN "
+        "(SELECT collection_id FROM project_collections)");
+
+    // Break parent/child collection references within the tree before removing
+    // the project-owned collections; this also handles legacy RESTRICT FKs.
+    success = success && executeProjectDelete(
+        projectCollections +
+        "UPDATE tupitube_collection SET parent_id = NULL WHERE collection_id IN "
+        "(SELECT collection_id FROM project_collections)");
+    success = success && executeProjectDelete(
+        projectCollections +
+        "DELETE FROM tupitube_collection WHERE collection_id IN "
+        "(SELECT collection_id FROM project_collections)");
+
+    QSqlQuery projectQuery(db);
+    if (success && projectQuery.prepare("DELETE FROM tupitube_project WHERE project_id = ?")) {
+        projectQuery.bindValue(0, projectId);
+        success = projectQuery.exec() && projectQuery.numRowsAffected() > 0;
+    } else {
+        #ifdef TUP_DEBUG
+            success = false;
+            if (projectQuery.lastError().isValid()) {
+                qWarning() << "[DatabaseHandler::deleteProject()] - Could not prepare project deletion:"
+                           << projectQuery.lastError().text();
+            }
+        #endif
+    }
+
+    if (success && db.commit()) {
         #ifdef TUP_DEBUG
             qWarning() << "[DatabaseHandler::deleteProject()] - Project deleted successfully";
         #endif
         return true;
     } else {
-        QSqlDatabase::database().rollback();
+        db.rollback();
         #ifdef TUP_DEBUG
-            qWarning() << "[DatabaseHandler::deleteProject()] - Failed to delete project:" << projectQuery.lastError().text();
+            qWarning() << "[DatabaseHandler::deleteProject()] - Failed to delete project:"
+                       << projectQuery.lastError().text();
         #endif
         return false;
     }

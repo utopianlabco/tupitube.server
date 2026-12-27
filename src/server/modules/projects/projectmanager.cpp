@@ -1588,6 +1588,7 @@ void ProjectManager::createProject(Connection *connection)
     project->setAuthor(m_connectionData.author());
     project->setDescription(m_connectionData.description());
     project->setCurrentBgColor(m_connectionData.bgColor());
+    project->setSceneBgColor(0, m_connectionData.bgColor());
     project->setDimension(m_connectionData.dimension());
     project->setFPS(m_connectionData.fps());
     project->setStudents(studentList);
