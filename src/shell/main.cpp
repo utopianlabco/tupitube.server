@@ -47,6 +47,7 @@
 #include <QNetworkInterface>
 #include <QTimer>
 #include <QStyleFactory>
+#include <QDir>
 
 #include <QFileDialog>
 #include <QMessageBox>
@@ -55,7 +56,6 @@
 #include <unistd.h>
 #include <signal.h>
 #include <sys/wait.h>
-#include <QDir>
 
 static void cleanup(int);
 #endif
@@ -91,6 +91,7 @@ int main(int argc, char *argv[])
     QString databasePath = "";
     QString cachePath = "";
     QString projectsPath = "";
+    bool databaseSchemaInitialized = false;
 
     if (dataPath.isEmpty() || !QDir(dataPath).exists()) {
         QString lightBg = TServerTheme::defaultBgColor(LIGHT_THEME);
@@ -268,7 +269,11 @@ int main(int argc, char *argv[])
         DatabaseHandler *m_dbHandler = new DatabaseHandler();
         if (m_dbHandler) {
             m_dbHandler->initDataBase();
-            m_dbHandler->createDatabaseSchema();
+            databaseSchemaInitialized = m_dbHandler->createDatabaseSchema();
+            if (!databaseSchemaInitialized) {
+                qCritical() << "[main.cpp] Unable to create or update the database schema.";
+                return 1;
+            }
         } else {
             #ifdef TUP_DEBUG
                 qDebug() << "[main.cpp] Fatal Error: Unable to initialize database handler.";
@@ -339,6 +344,50 @@ int main(int argc, char *argv[])
     TCONFIG->beginGroup("Projects");
     projectsPath = TCONFIG->value("ProjectsPath").toString();
     TCONFIG->endGroup();
+
+    if (databasePath.isEmpty())
+        databasePath = dataPath + "/sqlite";
+    if (cachePath.isEmpty())
+        cachePath = dataPath + "/cache";
+    if (projectsPath.isEmpty())
+        projectsPath = dataPath + "/projects";
+
+    TCONFIG->beginGroup("Database");
+    TCONFIG->setValue("DatabasePath", databasePath);
+    TCONFIG->endGroup();
+    TCONFIG->beginGroup("Cache");
+    TCONFIG->setValue("CachePath", cachePath);
+    TCONFIG->endGroup();
+    TCONFIG->beginGroup("Projects");
+    TCONFIG->setValue("ProjectsPath", projectsPath);
+    TCONFIG->endGroup();
+
+    TCONFIG->beginGroup("Render");
+    QString renderPath = TCONFIG->value("RenderPath").toString();
+    if (renderPath.isEmpty())
+        renderPath = dataPath + "/render";
+    TCONFIG->setValue("RenderPath", renderPath);
+    TCONFIG->endGroup();
+    TCONFIG->sync();
+
+    const QStringList requiredDirectories = {
+        databasePath, cachePath, projectsPath, renderPath
+    };
+    for (const QString &path : requiredDirectories) {
+        if (path.isEmpty() || (!QDir(path).exists() && !QDir().mkpath(path))) {
+            qCritical() << "[main.cpp] Unable to create required data directory:" << path;
+            return 1;
+        }
+    }
+
+    if (!databaseSchemaInitialized) {
+        DatabaseHandler startupDbHandler;
+        startupDbHandler.initDataBase();
+        if (!startupDbHandler.createDatabaseSchema()) {
+            qCritical() << "[main.cpp] Unable to create or update the database schema.";
+            return 1;
+        }
+    }
 
     #ifdef TUP_DEBUG
         qWarning() << "[main.cpp] Data path:" << dataPath;

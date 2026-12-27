@@ -181,10 +181,18 @@ void DatabaseHandler::initDataBase()
     TCONFIG->endGroup(); // Database
 }
 
-void DatabaseHandler::createDatabaseSchema()
+bool DatabaseHandler::createDatabaseSchema()
 {
     // QSqlDatabase db = QSqlDatabase::database();
     QSqlQuery query(db);
+    auto execSchemaStatement = [&query](const QString &statement) {
+        if (query.exec(statement))
+            return true;
+
+        qCritical() << "[DatabaseHandler::createDatabaseSchema()] - Schema statement failed:"
+                    << query.lastError().text();
+        return false;
+    };
 
     // Create class table
     QString createClassTable =
@@ -194,7 +202,8 @@ void DatabaseHandler::createDatabaseSchema()
         "year INTEGER NOT NULL,"
         "description TEXT"
         ")";
-    query.exec(createClassTable);
+    if (!execSchemaStatement(createClassTable))
+        return false;
 
     // Create period table
     QString createPeriodTable =
@@ -205,7 +214,8 @@ void DatabaseHandler::createDatabaseSchema()
         "start_date DATE,"
         "end_date DATE"
         ")";
-    query.exec(createPeriodTable);
+    if (!execSchemaStatement(createPeriodTable))
+        return false;
 
     // Create tupitube_student table (updated: uses class_id)
     QString createStudentTable =
@@ -224,7 +234,8 @@ void DatabaseHandler::createDatabaseSchema()
         "updated_at DATETIME DEFAULT (datetime('now')),"
         "FOREIGN KEY (class_id) REFERENCES tupitube_class(class_id)"
         ")";
-    query.exec(createStudentTable);
+    if (!execSchemaStatement(createStudentTable))
+        return false;
 
     // Create tupitube_project table (updated: render tracking fields)
     QString createProjectTable =
@@ -251,7 +262,8 @@ void DatabaseHandler::createDatabaseSchema()
         "FOREIGN KEY (class_id) REFERENCES tupitube_class(class_id),"
         "FOREIGN KEY (period_id) REFERENCES tupitube_period(period_id)"
         ")";
-    query.exec(createProjectTable);
+    if (!execSchemaStatement(createProjectTable))
+        return false;
 
     // Existing installations need an explicit migration because
     // CREATE TABLE IF NOT EXISTS does not add newly introduced columns.
@@ -269,17 +281,15 @@ void DatabaseHandler::createDatabaseSchema()
         if (!migrationQuery.exec(
                 "ALTER TABLE tupitube_project "
                 "ADD COLUMN saved_revision INTEGER NOT NULL DEFAULT 0")) {
-            #ifdef TUP_DEBUG
-                qCritical() << "[DatabaseHandler::createDatabaseSchema()] - Cannot add saved_revision:"
-                            << migrationQuery.lastError().text();
-            #endif
+            qCritical() << "[DatabaseHandler::createDatabaseSchema()] - Cannot add saved_revision:"
+                        << migrationQuery.lastError().text();
+            return false;
         } else if (!migrationQuery.exec(
                        "UPDATE tupitube_project "
                        "SET saved_revision = current_revision")) {
-            #ifdef TUP_DEBUG
-                qCritical() << "[DatabaseHandler::createDatabaseSchema()] - Cannot initialize saved_revision:"
-                            << migrationQuery.lastError().text();
-            #endif
+            qCritical() << "[DatabaseHandler::createDatabaseSchema()] - Cannot initialize saved_revision:"
+                        << migrationQuery.lastError().text();
+            return false;
         }
     }
 
@@ -292,7 +302,8 @@ void DatabaseHandler::createDatabaseSchema()
         "FOREIGN KEY (project_id) REFERENCES tupitube_project(project_id),"
         "FOREIGN KEY (student_id) REFERENCES tupitube_student(student_id)"
         ")";
-    query.exec(createProjectStudentTable);
+    if (!execSchemaStatement(createProjectStudentTable))
+        return false;
 
     // Create tupitube_chat table
     QString createChatTable =
@@ -307,7 +318,8 @@ void DatabaseHandler::createDatabaseSchema()
         "FOREIGN KEY (student_id) REFERENCES tupitube_student(student_id) ON DELETE RESTRICT,"
         "FOREIGN KEY (project_id) REFERENCES tupitube_project(project_id) ON DELETE RESTRICT"
         ");";
-    query.exec(createChatTable);
+    if (!execSchemaStatement(createChatTable))
+        return false;
 
     // Create tupitube_collection table
     QString createCollectionTable =
@@ -331,7 +343,8 @@ void DatabaseHandler::createDatabaseSchema()
         "FOREIGN KEY (project_id) REFERENCES tupitube_project(project_id),"
         "FOREIGN KEY (parent_id) REFERENCES tupitube_collection(collection_id)"
         ")";
-    query.exec(createCollectionTable);
+    if (!execSchemaStatement(createCollectionTable))
+        return false;
 
     // Create tupitube_work table
     QString createWorkTable =
@@ -362,7 +375,8 @@ void DatabaseHandler::createDatabaseSchema()
         "FOREIGN KEY (collection_id) REFERENCES tupitube_collection(collection_id),"
         "FOREIGN KEY (student_id) REFERENCES tupitube_student(student_id)"
         ")";
-    query.exec(createWorkTable);
+    if (!execSchemaStatement(createWorkTable))
+        return false;
 
     // Create tupitube_collaboration table
     QString createCollaborationTable =
@@ -374,7 +388,8 @@ void DatabaseHandler::createDatabaseSchema()
         "FOREIGN KEY (project_id) REFERENCES tupitube_project(project_id),"
         "FOREIGN KEY (student_id) REFERENCES tupitube_student(student_id)"
         ")";
-    query.exec(createCollaborationTable);
+    if (!execSchemaStatement(createCollaborationTable))
+        return false;
 
     // Create tupitube_grade table
     QString createGradeTable =
@@ -393,7 +408,8 @@ void DatabaseHandler::createDatabaseSchema()
         "FOREIGN KEY (project_id) REFERENCES tupitube_project(project_id),"
         "FOREIGN KEY (student_id) REFERENCES tupitube_student(student_id)"
         ")";
-    query.exec(createGradeTable);
+    if (!execSchemaStatement(createGradeTable))
+        return false;
 
     // Durable command journal used for restart-safe idempotency.
     QString createProjectCommandTable =
@@ -419,7 +435,8 @@ void DatabaseHandler::createDatabaseSchema()
         "FOREIGN KEY (project_id, depends_on_command_id) REFERENCES tupitube_project_command(project_id, command_id) ON DELETE RESTRICT,"
         "CHECK ((status = 'committed' AND committed_revision IS NOT NULL) OR (status <> 'committed' AND committed_revision IS NULL))"
         ")";
-    query.exec(createProjectCommandTable);
+    if (!execSchemaStatement(createProjectCommandTable))
+        return false;
 
     QString createProjectEventTable =
         "CREATE TABLE IF NOT EXISTS tupitube_project_event ("
@@ -436,13 +453,17 @@ void DatabaseHandler::createDatabaseSchema()
         "FOREIGN KEY (project_id, command_id) REFERENCES tupitube_project_command(project_id, command_id) ON DELETE RESTRICT,"
         "UNIQUE (project_id, revision, event_index)"
         ")";
-    query.exec(createProjectEventTable);
+    if (!execSchemaStatement(createProjectEventTable))
+        return false;
 
-    query.exec("CREATE INDEX IF NOT EXISTS idx_project_command_status ON tupitube_project_command(project_id, status)");
-    query.exec("CREATE INDEX IF NOT EXISTS idx_project_command_dependency ON tupitube_project_command(project_id, depends_on_command_id)");
-    query.exec("CREATE INDEX IF NOT EXISTS idx_project_command_revision ON tupitube_project_command(project_id, committed_revision)");
-    query.exec("CREATE INDEX IF NOT EXISTS idx_project_event_revision ON tupitube_project_event(project_id, revision, event_index)");
-    query.exec("CREATE INDEX IF NOT EXISTS idx_project_event_command ON tupitube_project_event(project_id, command_id)");
+    if (!execSchemaStatement("CREATE INDEX IF NOT EXISTS idx_project_command_status ON tupitube_project_command(project_id, status)")
+        || !execSchemaStatement("CREATE INDEX IF NOT EXISTS idx_project_command_dependency ON tupitube_project_command(project_id, depends_on_command_id)")
+        || !execSchemaStatement("CREATE INDEX IF NOT EXISTS idx_project_command_revision ON tupitube_project_command(project_id, committed_revision)")
+        || !execSchemaStatement("CREATE INDEX IF NOT EXISTS idx_project_event_revision ON tupitube_project_event(project_id, revision, event_index)")
+        || !execSchemaStatement("CREATE INDEX IF NOT EXISTS idx_project_event_command ON tupitube_project_event(project_id, command_id)"))
+        return false;
+
+    return true;
 }
 
 DatabaseHandler::~DatabaseHandler()
@@ -1031,8 +1052,19 @@ QList<DatabaseHandler::StudentInfo> DatabaseHandler::getAllStudents() const
 
 bool DatabaseHandler::addStudent(const QString &studentname, const QString &name, const QString &password, bool isEnabled, bool isCreator, int classId)
 {
-    if (studentnameExists(studentname))
+    #ifdef TUP_DEBUG
+        qDebug() << "[DatabaseHandler::addStudent()] - Creating student:"
+                 << studentname << "classId:" << classId
+                 << "enabled:" << isEnabled << "creator:" << isCreator;
+    #endif
+
+    if (studentnameExists(studentname)) {
+        #ifdef TUP_DEBUG
+            qWarning() << "[DatabaseHandler::addStudent()] - Student name already exists:"
+                       << studentname;
+        #endif
         return false;
+    }
 
     QSqlQuery query;
     query.prepare("INSERT INTO tupitube_student (studentname, name, password, is_enabled, is_creator, class_id) "
@@ -1047,7 +1079,16 @@ bool DatabaseHandler::addStudent(const QString &studentname, const QString &name
     else
         query.addBindValue(QVariant(QVariant::Int));
 
-    return query.exec();
+    const bool success = query.exec();
+    #ifdef TUP_DEBUG
+        if (success) {
+            qDebug() << "[DatabaseHandler::addStudent()] - Student created:" << studentname;
+        } else {
+            qWarning() << "[DatabaseHandler::addStudent()] - Insert failed for:"
+                       << studentname << query.lastError().text();
+        }
+    #endif
+    return success;
 }
 
 bool DatabaseHandler::updateStudent(int studentId, const QString &studentname, const QString &name, const QString &password, bool isEnabled, bool isCreator, int classId)

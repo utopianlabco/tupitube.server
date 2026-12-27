@@ -6,7 +6,7 @@ CONFIG += release
 DESTDIR = ../../bin
 TARGET  = tupitube.server
 
-# DEFINES += TUP_DEBUG
+# DEFINES += TUP_DEBUG HAVE_FFMPEG
 DEFINES += HAVE_FFMPEG
 
 contains(DEFINES, TUP_DEBUG) {

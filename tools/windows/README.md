@@ -26,8 +26,7 @@ Generates `tupitube_config.pri` with all paths and compile flags, then runs
 `qmake` to produce the `Makefile`.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\configure.ps1 `
-    -TupitubeDir C:\devel\sources\tupitube.desk
+powershell -ExecutionPolicy Bypass -File .\configure.ps1 -TupitubeDir C:\devel\sources\tupitube.desk
 ```
 
 ### Parameters
@@ -44,9 +43,7 @@ powershell -ExecutionPolicy Bypass -File .\configure.ps1 `
 ### Debug build example
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\configure.ps1 `
-    -TupitubeDir C:\devel\sources\tupitube.desk `
-    -DebugBuild
+powershell -ExecutionPolicy Bypass -File .\configure.ps1 -TupitubeDir C:\devel\sources\tupitube.desk -DebugBuild
 ```
 
 ---
