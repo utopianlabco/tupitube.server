@@ -52,10 +52,12 @@
 #include <QAction>
 #include <QMenuBar>
 #include <QApplication>
+#include <QDesktopServices>
 #include <QStyle>
 #include <QDir>
 #include <QNetworkInterface>
 #include <QHostAddress>
+#include <QUrl>
 #include <QListWidget>
 
 #include <QLineEdit>
@@ -159,6 +161,11 @@ void TupServerWindow::setupMenuBar()
 
     // Help menu
     QMenu *helpMenu = menuBar()->addMenu(tr("&Help"));
+
+    QAction *supportUsAction = helpMenu->addAction(tr("Suport Us"));
+    connect(supportUsAction, &QAction::triggered, this, []() {
+        QDesktopServices::openUrl(QUrl("https://www.tupitube.com/paypal"));
+    });
 
     QAction *aboutAction = helpMenu->addAction(tr("&About"));
     aboutAction->setMenuRole(QAction::AboutRole);
